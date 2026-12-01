@@ -112,7 +112,7 @@ def plot_profile(df, meta, zmax=None, ax=None):
         fig, ax = plt.subplots(figsize=(5.2, 6.4))
     else:
         fig = ax.figure
-    z = df["z"] / 1000
+    z = df["z"]
     sel = z <= zmax if zmax else slice(None)
     ax.plot(df["T"][sel], z[sel], color=C_T, lw=1.3, label="temperatura $T$")
     ax.plot(df["Td"][sel], z[sel], color=C_TD, lw=1.3, label="temperatura punktu rosy $T_d$")
@@ -120,7 +120,7 @@ def plot_profile(df, meta, zmax=None, ax=None):
                      label="deficyt punktu rosy")
     ax.axvline(0, color="0.35", lw=0.7, ls="--", zorder=1)
     ax.set_xlabel("temperatura [°C]")
-    ax.set_ylabel("wysokość geopotencjalna [km n.p.m.]")
+    ax.set_ylabel("wysokość geopotencjalna [m n.p.m.]")
     ax.set_ylim(z[sel].min() if zmax else z.min(), zmax or z.max())
     ax.grid(True, which="major")
     ax.grid(True, which="minor", color="0.93", lw=0.4)
@@ -231,7 +231,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("csv")
     ap.add_argument("--out", help="katalog na rysunki (domyślnie <miejsce>/figures)")
-    ap.add_argument("--zmax", type=float, default=12, help="górna granica profilu T(z) [km]")
+    ap.add_argument("--zmax", type=float, default=12, help="górna granica profilu T(z) [m]")
     ap.add_argument("--show", action="store_true")
     a = ap.parse_args()
 
@@ -242,8 +242,8 @@ def main():
 
     for name, (fig, _) in {"profil": plot_profile(df, meta, zmax=a.zmax),
                           "skewT": plot_skewt(df, meta)}.items():
-        for ext in ("pdf"):
-            fig.savefig(out / f"{path.stem}_{name}.{ext}")
+        # for ext in ("pdf"):
+        fig.savefig(out / f"{path.stem}_{name}.pdf")
         # print(out / f"{path.stem}_{name}.png")
     if a.show:
         plt.show()
