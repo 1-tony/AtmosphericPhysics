@@ -1,47 +1,22 @@
-"""Szeregi czasowe zanieczyszczeń (GIOŚ) – osobne, poziome wykresy dla PM, CO i NOx.
+"""Szeregi czasowe zanieczyszczeń (GIOŚ) – osobne, poziome wykresy dla grup z plot_config.yaml.
 
 Użycie:
     python scripts/plot_pollution.py wroclaw/data
-    python scripts/plot_pollution.py wroclaw/data --out wroclaw/figures --no-soundings
+    python scripts/plot_pollution.py wroclaw/data --groups PM SO2 --no-soundings
 
-Czas na osi: CET (tak podaje GIOŚ). Cienkie pionowe linie = terminy sondaży
-(00 i 12 UTC), żeby łatwo zestawić stężenia z profilami.
+Grupy, serie, kolory, jednostki i dolną granicę osi y (`ymin`: liczba albo auto)
+ustawia się w plot_config.yaml, sekcja pollution. Czas na osi: CET (GMT+1),
+tak jak podaje GIOŚ. Pionowe linie = terminy sondaży (00 i 12 UTC).
 """
 
 import argparse
-import json
 from pathlib import Path
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from plot_sounding import MIESIACE  # noqa: F401 – import ustawia też wspólny styl
-
-GROUPS = {
-    "PM": {
-        "title": "Pył zawieszony",
-        "unit": "µg/m³",
-        "series": [("PM10", "PM$_{10}$", "#8c510a"), ("PM2.5", "PM$_{2.5}$", "#d8b365")],
-    },
-    "CO": {
-        "title": "Tlenek węgla",
-        "unit": "mg/m³",
-        "series": [("CO", "CO", "#4d4d4d")],
-    },
-    "SO2": {
-        "title": "Dwutlenek siarki",
-        "unit": "µg/m³",
-        "series": [("SO2", "SO2", "#757515")],
-    },
-    "NOx": {
-        "title": "Tlenki azotu",
-        "unit": "µg/m³",
-        "series": [("NOx", "NO$_x$", "#542788"), ("NO2", "NO$_2$", "#b2182b"),
-                   ("NO", "NO", "#2166ac")],
-    },
-}
-RZYMSKIE = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+from plot_style import RZYMSKIE, figsize, load_plot_config
 
 
 def load_series(data_dir, code):
@@ -61,16 +36,20 @@ def sounding_times(data_dir):
     return out
 
 
-def plot_group(key, data_dir, place, soundings=True):
-    g = GROUPS[key]
-    fig, ax = plt.subplots(figsize=(11, 3.4))
+def station_name(data_dir):
+    files = sorted((Path(data_dir) / "pollution").glob("*.csv"))
+    return pd.read_csv(files[0])["station"].iloc[0] if files else Path(data_dir).parent.name
+
+
+def plot_group(g, data_dir, place, cfg, soundings=True):
+    fig, ax = plt.subplots(figsize=figsize(cfg["size_cm"]))
     drawn = []
-    for code, label, color in g["series"]:
-        s = load_series(data_dir, code)
+    for s_cfg in g["series"]:
+        s = load_series(data_dir, s_cfg["code"])
         if s is None:
-            print(f"  brak danych {code}")
+            print(f"  brak danych {s_cfg['code']}")
             continue
-        ax.plot(s.index, s.values, color=color, lw=1.2, label=label)
+        ax.plot(s.index, s.values, color=s_cfg["color"], label=s_cfg["label"])
         drawn.append(s)
     if not drawn:
         plt.close(fig)
@@ -79,54 +58,65 @@ def plot_group(key, data_dir, place, soundings=True):
     t0 = min(s.index.min() for s in drawn).floor("D")
     t1 = max(s.index.max() for s in drawn).ceil("D")
     ax.set_xlim(t0, t1)
-    ax.set_ylim(bottom=0)
+    ymin = g.get("ymin", 0)
+    if ymin != "auto" and ymin is not None:
+        ax.set_ylim(bottom=ymin)
+    lo, hi = ax.get_ylim()
+    ax.set_ylim(lo, hi + cfg.get("headroom", 0) * (hi - lo))
 
-    if soundings:
-        for i, ts in enumerate(sounding_times(data_dir)):
+    sc = cfg.get("soundings") or {}
+    if soundings and sc.get("show", True):
+        first = True
+        for ts in sounding_times(data_dir):
             if t0 <= ts <= t1:
-                ax.axvline(ts, color="0.55", lw=0.6, ls=":", zorder=0,
-                           label="termin sondażu (00/12 UTC)" if i == 0 else None)
+                ax.axvline(ts, color=sc.get("color", "0.55"), lw=0.6, ls=":", zorder=0,
+                           label=sc.get("label") if first else None)
+                first = False
 
     ax.xaxis.set_major_locator(mdates.DayLocator())
     ax.xaxis.set_minor_locator(mdates.HourLocator(byhour=range(0, 24, 3)))
     ax.xaxis.set_major_formatter(plt.FuncFormatter(
         lambda x, _: (lambda d: f"{d.day} {RZYMSKIE[d.month - 1]}")(mdates.num2date(x))))
     ax.grid(True, which="major", axis="both")
-    ax.grid(True, which="minor", axis="x", color="0.93", lw=0.4)
+    ax.grid(True, which="minor", axis="x", color=plt.rcParams["grid.color"], lw=0.3, alpha=0.5)
 
-    ax.set_xlabel(f"czas [CET], {t0.year}")
-    ax.set_ylabel(f"stężenie [{g['unit']}]")
-    ax.set_title(f"{g['title']} – {place}")
-    ax.legend(loc="upper left", ncol=len(g["series"]) + 1, fontsize=8.5)
+    ax.set_xlabel(cfg["xlabel"].format(year=t0.year))
+    ax.set_ylabel(cfg["ylabel"].format(unit=g["unit"]))
+    ax.set_title(cfg["title"].format(title=g["title"], place=place))
+    ax.legend(loc=cfg["legend_loc"], ncol=len(g["series"]) + 1)
     return fig
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("data_dir", help="katalog data/ z podkatalogami pollution/ i sounding/")
+    ap.add_argument("--plot-config", help="plik parametrów wykresów (domyślnie plot_config.yaml)")
     ap.add_argument("--out", help="katalog na rysunki (domyślnie <miejsce>/figures)")
-    ap.add_argument("--groups", nargs="+", default=list(GROUPS), choices=list(GROUPS))
+    ap.add_argument("--groups", nargs="+", help="grupy z plot_config.yaml (domyślnie wszystkie)")
     ap.add_argument("--no-soundings", action="store_true", help="bez linii terminów sondaży")
     ap.add_argument("--show", action="store_true")
     a = ap.parse_args()
 
+    pcfg = load_plot_config(a.plot_config)
+    cfg, ext = pcfg["pollution"], pcfg["style"]["format"]
+    groups = cfg["groups"]
+    unknown = set(a.groups or []) - set(groups)
+    if unknown:
+        ap.error(f"nieznane grupy: {', '.join(sorted(unknown))}; dostępne: {', '.join(groups)}")
+
     data = Path(a.data_dir)
     out = Path(a.out) if a.out else data.parent / "figures"
     out.mkdir(parents=True, exist_ok=True)
+    place = station_name(data)
 
-    place = data.parent.name
-    man = data / "manifest.json"
-    if man.exists():
-        place = json.loads(man.read_text())["place"]["name"]
-        sta = pd.read_csv(next((data / "pollution").glob("*.csv")))["station"].iloc[0]
-        place = sta if sta else place
-
-    for key in a.groups:
-        fig = plot_group(key, data, place, soundings=not a.no_soundings)
+    for key in a.groups or groups:
+        fig = plot_group(groups[key], data, place, cfg, soundings=not a.no_soundings)
         if fig is None:
             continue
-        fig.savefig(out / f"zanieczyszczenia_{key}.pdf")
-        print(out / f"zanieczyszczenia_{key}.pdf")
+        fig.savefig(out / f"zanieczyszczenia_{key}.{ext}")
+        print(out / f"zanieczyszczenia_{key}.{ext}")
+        if not a.show:
+            plt.close(fig)
     if a.show:
         plt.show()
 

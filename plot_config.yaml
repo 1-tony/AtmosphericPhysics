@@ -1,0 +1,99 @@
+# Parametry wykresów – wspólne dla plot_sounding.py i plot_pollution.py.
+# Rozmiary w cm i czcionki w pt odpowiadają rzeczywistej wielkości w raporcie A4
+# (szerokość kolumny tekstu ok. 16 cm przy marginesach 2,5 cm) – wstawiaj rysunki
+# w skali 1:1, np. \includegraphics{…} bez width=.
+
+style:
+  font_family:  serif
+  font_serif:   [STIX Two Text, STIXGeneral, DejaVu Serif]
+  mathtext:     stix
+  font_size:    11          # pt – tekst ogólny
+  title_size:   12
+  label_size:   11          # opisy osi
+  tick_size:    10
+  legend_size:  9.5
+  line_width:   1.3         # linie danych
+  axes_width:   0.8
+  grid_color:   "0.85"
+  grid_minor_color: "0.93"
+  format:       pdf
+
+
+sounding:
+  # {place} – nazwa z config.yaml miejsca, {date} – np. 6 listopada 2026,
+  # {utc} – godzina UTC, {local} – godzina CET
+  title:  "{place}, {date}, {utc} UTC ({local} CET)"
+  colors: {T: "#b2182b", Td: "#2166ac"}
+  labels: {T: "Temperatura", Td: "Temp. punktu rosy"}
+
+  profile:
+    size_cm:   [12, 14]
+    zmax:      12000        # m n.p.m.; null = cały profil
+    xlabel:    "temperatura [°C]"
+    ylabel:    "wysokość geopotencjalna [m n.p.m.]"
+    zero_line: true         # przerywana linia 0 °C
+    dewpoint_deficit: false # cieniowanie między T a Td
+    legend_loc: upper right
+
+  skewt:
+    size_cm:   [16, 17]
+    p_bottom:  1050         # hPa
+    p_top:     100
+    skew:      35           # °C przesunięcia na jednostkę ln(p0/p)
+    t_min:     -40          # °C na dolnej krawędzi
+    t_max:     40
+    pressure_ticks: [1000, 925, 850, 700, 500, 400, 300, 250, 200, 150, 100]
+    xlabel:    "temperatura [°C]"
+    ylabel:    "ciśnienie [hPa]"
+    legend_loc: center right
+    isotherms:      {step: 10, color: "0.80"}
+    isobars:        {step: 50, color: "0.82"}
+    zero_isotherm:  true
+    dry_adiabats:   {step: 10, color: "#d8b365", label: "sucha adiabata"}
+    moist_adiabats: {start: -20, stop: 40, step: 5, p_top: 200, color: "#5ab4ac",
+                     label: "wilgotna adiabata"}
+    mixing_ratio:   {values: [0.4, 1, 2, 4, 7, 10, 16, 24], p_top: 500, color: "#7fbf7b",
+                     label: "stosunek zmieszania [g/kg]", label_size: 8}
+    barbs:          {show: true, step_hPa: 50, length: 5, label: "wiatr\n[kt]"}
+
+
+pollution:
+  size_cm:  [16, 6.5]
+  title:    "{title} – {place}"   # {place} – nazwa stacji GIOŚ
+  xlabel:   "czas GMT+1 {year}"
+  ylabel:   "Stężenie [{unit}]"
+  legend_loc: upper left
+  headroom:   0.22        # wolne miejsce nad danymi na legendę (ułamek zakresu y)
+  soundings:                      # pionowe linie w terminach sondaży
+    show:  true
+    color: "0.55"
+    label: "termin sondażu (00/12 UTC)"
+  # ymin: liczba albo auto (dopasowanie do danych)
+  groups:
+    PM:
+      title: Pył zawieszony
+      unit:  µg/m³
+      ymin:  0
+      series:
+        - {code: PM10,  label: "PM$_{10}$",  color: "#8c510a"}
+        - {code: PM2.5, label: "PM$_{2.5}$", color: "#d8b365"}
+    CO:
+      title: Tlenek węgla
+      unit:  mg/m³
+      ymin:  0
+      series:
+        - {code: CO, label: "CO", color: "#4d4d4d"}
+    SO2:
+      title: Dwutlenek siarki
+      unit:  µg/m³
+      ymin:  auto
+      series:
+        - {code: SO2, label: "SO$_2$", color: "#757515"}
+    NOx:
+      title: Tlenki azotu
+      unit:  µg/m³
+      ymin:  0
+      series:
+        - {code: NOx, label: "NO$_x$", color: "#542788"}
+        - {code: NO2, label: "NO$_2$", color: "#b2182b"}
+        - {code: "NO", label: "NO",    color: "#2166ac"}   # cudzysłów: gołe NO to w YAML fałsz

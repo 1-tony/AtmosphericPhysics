@@ -2,10 +2,12 @@
 
 Użycie:
     python scripts/plot_sounding.py wroclaw/data/sounding/12425_20261106_00Z.csv
-    python scripts/plot_sounding.py <plik.csv> --zmax 12 --out wroclaw/figures
+    python scripts/plot_sounding.py wroclaw/data/sounding/*_00Z.csv --zmax 5000
+    python scripts/plot_sounding.py <plik.csv> --plot-config plot_config.yaml --out wroclaw/figures
 
+Wszystkie parametry wyglądu są w plot_config.yaml (sekcje style i sounding).
 Czysty matplotlib (bez MetPy). Skew-T: oś y = log p, izotermy pochylone
-o SKEW stopni·C na jednostkę ln(p0/p).
+o `skew` °C na jednostkę ln(p0/p).
 """
 
 import argparse
@@ -16,45 +18,19 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.lines import Line2D
+
+from plot_style import MIESIACE, figsize, load_plot_config, place_name
 
 # ----------------------------------------------------------- stałe fizyczne ---
 RD, CP, LV, EPS = 287.04, 1005.7, 2.501e6, 0.622
 KAPPA = RD / CP
 T0 = 273.15
 
-# ------------------------------------------------------------------- styl ---
-plt.rcParams.update({
-    "font.family": "serif",
-    "font.serif": ["STIX Two Text", "STIXGeneral", "DejaVu Serif"],
-    "mathtext.fontset": "stix",
-    "font.size": 10,
-    "axes.titlesize": 11,
-    "axes.labelsize": 10,
-    "axes.linewidth": 0.8,
-    "axes.grid": True,
-    "grid.color": "0.85",
-    "grid.linewidth": 0.5,
-    "grid.linestyle": "-",
-    "xtick.direction": "in",
-    "ytick.direction": "in",
-    "xtick.top": True,
-    "ytick.right": True,
-    "xtick.minor.visible": True,
-    "ytick.minor.visible": True,
-    "legend.frameon": True,
-    "legend.framealpha": 0.92,
-    "legend.edgecolor": "0.7",
-    "legend.fancybox": False,
-    "savefig.dpi": 200,
-    "savefig.bbox": "tight",
-})
-C_T, C_TD = "#b2182b", "#2166ac"
-MIESIACE = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
-            "sierpnia", "września", "października", "listopada", "grudnia"]
-
 
 # ---------------------------------------------------------------- wczytanie ---
 def load_sounding(path):
+    path = Path(path)
     df = pd.read_csv(path, skipinitialspace=True)
     df.columns = [c.strip() for c in df.columns]
     df = df.rename(columns={
@@ -65,14 +41,24 @@ def load_sounding(path):
     })
     df = df.dropna(subset=["p", "T"])
     df = df[df["p"].diff().fillna(-1) < 0].reset_index(drop=True)  # ściśle malejące p
-    m = re.search(r"(\d+)_(\d{8})_(\d{2})Z", Path(path).stem)
-    meta = {"station": m.group(1), "time": datetime.strptime(m.group(2) + m.group(3), "%Y%m%d%H")} if m else {}
+    meta = {}
+    m = re.search(r"(\d+)_(\d{8})_(\d{2})Z", path.stem)
+    if m:
+        meta = {"station": m.group(1),
+                "time": datetime.strptime(m.group(2) + m.group(3), "%Y%m%d%H")}
+    # <miejsce>/data/sounding/plik.csv → <miejsce>
+    meta["place"] = place_name(path.parents[2]) if len(path.parents) > 2 else meta.get("station", "")
     return df, meta
 
 
-def opis_czasu(t):
-    cet = t + timedelta(hours=1)
-    return f"{t.day} {MIESIACE[t.month - 1]} {t.year}, {t:%H} UTC ({cet:%H:%M} CET)"
+def tytul(cfg, meta):
+    if "time" not in meta:
+        return meta.get("place", "")
+    t = meta["time"]
+    return cfg["title"].format(
+        place=meta["place"], station=meta.get("station", ""),
+        date=f"{t.day} {MIESIACE[t.month - 1]} {t.year}",
+        utc=f"{t:%H}", local=f"{t + timedelta(hours=1):%H:%M}")
 
 
 # ---------------------------------------------------------- termodynamika ---
@@ -107,143 +93,166 @@ def moist_adiabat(T_start, p):
 
 
 # --------------------------------------------------------- profil T(z) ---
-def plot_profile(df, meta, zmax=None, ax=None):
+def plot_profile(df, meta, cfg, zmax=None, ax=None):
+    c = cfg["profile"]
+    zmax = zmax if zmax is not None else c.get("zmax")
     if ax is None:
-        fig, ax = plt.subplots(figsize=(5.2, 6.4))
+        fig, ax = plt.subplots(figsize=figsize(c["size_cm"]))
     else:
         fig = ax.figure
-    z = df["z"]
-    sel = z <= zmax if zmax else slice(None)
-    ax.plot(df["T"][sel], z[sel], color=C_T, lw=1.3, label="temperatura $T$")
-    ax.plot(df["Td"][sel], z[sel], color=C_TD, lw=1.3, label="temperatura punktu rosy $T_d$")
-    ax.fill_betweenx(z[sel], df["Td"][sel], df["T"][sel], color="0.5", alpha=0.08, lw=0,
-                     label="deficyt punktu rosy")
-    ax.axvline(0, color="0.35", lw=0.7, ls="--", zorder=1)
-    ax.set_xlabel("temperatura [°C]")
-    ax.set_ylabel("wysokość geopotencjalna [m n.p.m.]")
-    ax.set_ylim(z[sel].min() if zmax else z.min(), zmax or z.max())
+    d = df[df["z"] <= zmax] if zmax else df
+    ax.plot(d["T"], d["z"], color=cfg["colors"]["T"], label=cfg["labels"]["T"])
+    ax.plot(d["Td"], d["z"], color=cfg["colors"]["Td"], label=cfg["labels"]["Td"])
+    if c.get("dewpoint_deficit"):
+        ax.fill_betweenx(d["z"], d["Td"], d["T"], color="0.5", alpha=0.08, lw=0,
+                         label="deficyt punktu rosy")
+    if c.get("zero_line", True):
+        ax.axvline(0, color="0.35", lw=0.7, ls="--", zorder=1)
+    ax.set_xlabel(c["xlabel"])
+    ax.set_ylabel(c["ylabel"])
+    ax.set_ylim(d["z"].min(), zmax or d["z"].max())
     ax.grid(True, which="major")
-    ax.grid(True, which="minor", color="0.93", lw=0.4)
-    ax.legend(loc="upper right", fontsize=8.5)
-    if meta:
-        ax.set_title(f"Sondaż aerologiczny – stacja {meta['station']}\n{opis_czasu(meta['time'])}")
+    ax.grid(True, which="minor", color=plt.rcParams["grid.color"], lw=0.3, alpha=0.5)
+    ax.legend(loc=c["legend_loc"])
+    ax.set_title(tytul(cfg, meta))
     return fig, ax
 
 
 # ------------------------------------------------------------------ skew-T ---
-P_BOT, P_TOP, SKEW = 1050.0, 100.0, 35.0
-TMIN, TMAX = -40.0, 40.0
+def plot_skewt(df, meta, cfg, ax=None):
+    c = cfg["skewt"]
+    pb, pt, skew = float(c["p_bottom"]), float(c["p_top"]), float(c["skew"])
+    tmin, tmax = c["t_min"], c["t_max"]
 
+    def sx(T, p):
+        return np.asarray(T) + skew * np.log(pb / np.asarray(p))
 
-def skew_x(T, p):
-    return np.asarray(T) + SKEW * np.log(P_BOT / np.asarray(p))
-
-
-def plot_skewt(df, meta, ax=None, barbs=True):
     if ax is None:
-        fig, ax = plt.subplots(figsize=(7.0, 7.6))
+        fig, ax = plt.subplots(figsize=figsize(c["size_cm"]))
     else:
         fig = ax.figure
     ax.set_yscale("log")
-    ax.set_ylim(P_BOT, P_TOP)
-    ax.set_xlim(TMIN, TMAX)
+    ax.set_ylim(pb, pt)
+    ax.set_xlim(tmin, tmax)
     ax.grid(False)
     ax.minorticks_off()
 
-    p = np.geomspace(P_BOT, P_TOP, 200)
+    p = np.geomspace(pb, pt, 200)
     kw = dict(lw=0.6, zorder=1)
+    legend_extra = []
 
-    # izobary i izotermy (grid diagramu)
-    for pp in np.arange(100, 1051, 50):
-        ax.axhline(pp, color="0.82", lw=0.5 if pp % 100 else 0.7, zorder=0)
-    for T in np.arange(-120, 51, 10):
-        ax.plot(skew_x([T, T], [P_BOT, P_TOP]), [P_BOT, P_TOP], color="0.80", **kw)
-    ax.plot(skew_x([0, 0], [P_BOT, P_TOP]), [P_BOT, P_TOP], color="0.45", lw=0.8, ls="--", zorder=1)
+    # izobary i izotermy (siatka diagramu)
+    st = c["isobars"]["step"]
+    for pp in np.arange(np.ceil(pt / st) * st, pb + 1, st):
+        ax.axhline(pp, color=c["isobars"]["color"], lw=0.7 if pp % 100 == 0 else 0.5, zorder=0)
+    st = c["isotherms"]["step"]
+    for T in np.arange(tmin - skew * np.log(pb / pt) - st, tmax + st, st):
+        T = round(T / st) * st
+        ax.plot(sx([T, T], [pb, pt]), [pb, pt], color=c["isotherms"]["color"], **kw)
+    if c.get("zero_isotherm", True):
+        ax.plot(sx([0, 0], [pb, pt]), [pb, pt], color="0.45", lw=0.8, ls="--", zorder=1)
 
     # suche adiabaty (θ = const)
-    for th in np.arange(-30, 201, 10) + T0:
-        T = th * (p / 1000) ** KAPPA - T0
-        ax.plot(skew_x(T, p), p, color="#d8b365", alpha=0.75, **kw)
+    a = c["dry_adiabats"]
+    if a:
+        for th in np.arange(-30, 201, a["step"]) + T0:
+            ax.plot(sx(th * (p / 1000) ** KAPPA - T0, p), p, color=a["color"], alpha=0.75, **kw)
+        legend_extra.append((Line2D([], [], color=a["color"], lw=0.8), a["label"]))
 
     # wilgotne adiabaty
-    pm = np.geomspace(P_BOT, 200, 120)
-    for Ts in np.arange(-20, 41, 5):
-        ax.plot(skew_x(moist_adiabat(Ts, pm), pm), pm, color="#5ab4ac", alpha=0.75, ls="--", **kw)
+    a = c["moist_adiabats"]
+    if a:
+        pm = np.geomspace(pb, a["p_top"], 120)
+        for Ts in np.arange(a["start"], a["stop"] + 1, a["step"]):
+            ax.plot(sx(moist_adiabat(Ts, pm), pm), pm, color=a["color"], alpha=0.75, ls="--", **kw)
+        legend_extra.append((Line2D([], [], color=a["color"], lw=0.8, ls="--"), a["label"]))
 
     # linie stałego stosunku zmieszania
-    pw = np.geomspace(P_BOT, 500, 60)
-    for w in [0.4, 1, 2, 4, 7, 10, 16, 24]:
-        e = w / 1000 * pw / (EPS + w / 1000)
-        a = np.log(e / 6.112)
-        Tw = 243.5 * a / (17.67 - a)
-        ax.plot(skew_x(Tw, pw), pw, color="#7fbf7b", alpha=0.8, ls=(0, (1.5, 1.5)), **kw)
-        ax.text(skew_x(Tw[-1], 500), 490, f"{w:g}", color="#4d9a4a", fontsize=6.5,
-                ha="center", va="bottom", clip_on=True)
+    a = c["mixing_ratio"]
+    if a:
+        pw = np.geomspace(pb, a["p_top"], 60)
+        for w in a["values"]:
+            e = w / 1000 * pw / (EPS + w / 1000)
+            ln = np.log(e / 6.112)
+            Tw = 243.5 * ln / (17.67 - ln)
+            ax.plot(sx(Tw, pw), pw, color=a["color"], alpha=0.8, ls=(0, (1.5, 1.5)), **kw)
+            ax.text(sx(Tw[-1], a["p_top"]), a["p_top"] * 0.98, f"{w:g}", color="#4d9a4a",
+                    fontsize=a.get("label_size", 8), ha="center", va="bottom", clip_on=True)
+        legend_extra.append((Line2D([], [], color=a["color"], lw=0.8, ls=(0, (1.5, 1.5))),
+                             a["label"]))
 
     # profil
-    d = df[(df["p"] >= P_TOP) & (df["p"] <= P_BOT)]
-    ax.plot(skew_x(d["T"], d["p"]), d["p"], color=C_T, lw=1.5, zorder=5, label="temperatura $T$")
-    ax.plot(skew_x(d["Td"], d["p"]), d["p"], color=C_TD, lw=1.5, zorder=5,
-            label="temperatura punktu rosy $T_d$")
+    d = df[(df["p"] >= pt) & (df["p"] <= pb)]
+    ax.plot(sx(d["T"], d["p"]), d["p"], color=cfg["colors"]["T"], lw=1.5, zorder=5,
+            label=cfg["labels"]["T"])
+    ax.plot(sx(d["Td"], d["p"]), d["p"], color=cfg["colors"]["Td"], lw=1.5, zorder=5,
+            label=cfg["labels"]["Td"])
 
-    # wiatr (chorągiewki, węzły) – co ok. 25 hPa
-    if barbs and "wspd" in d:
-        lv = np.arange(1000, P_TOP - 1, -25)
-        idx = [int(np.argmin(np.abs(d["p"].values - L))) for L in lv if d["p"].min() <= L <= d["p"].max()]
-        b = d.iloc[sorted(set(idx))]
-        spd = b["wspd"].values / 0.514444
-        u = -spd * np.sin(np.radians(b["wdir"].values))
-        v = -spd * np.cos(np.radians(b["wdir"].values))
+    # wiatr (chorągiewki, węzły)
+    b = c.get("barbs") or {}
+    if b.get("show") and "wspd" in d:
+        lv = np.arange(1000, pt - 1, -b["step_hPa"])
+        idx = [int(np.argmin(np.abs(d["p"].values - L)))
+               for L in lv if d["p"].min() <= L <= d["p"].max()]
+        sel = d.iloc[sorted(set(idx))]
+        spd = sel["wspd"].values / 0.514444
+        u = -spd * np.sin(np.radians(sel["wdir"].values))
+        v = -spd * np.cos(np.radians(sel["wdir"].values))
         axb = ax.inset_axes([1.0, 0, 0.09, 1], sharey=ax)
-        axb.barbs(np.zeros(len(b)), b["p"].values, u, v, length=5.2, lw=0.6, color="0.2")
+        axb.barbs(np.zeros(len(sel)), sel["p"].values, u, v, length=b["length"], lw=0.6,
+                  color="0.2")
         axb.set_xlim(-1, 1)
         axb.set_xticks([])
         axb.tick_params(which="both", left=False, right=False, labelleft=False)
         axb.grid(False)
-        for sp in ("left", "right", "top", "bottom"):
-            axb.spines[sp].set_visible(False)
-        axb.set_xlabel("wiatr\n[kt]", fontsize=8.5)
+        for sp in axb.spines.values():
+            sp.set_visible(False)
+        axb.set_title(b["label"], fontsize=plt.rcParams["legend.fontsize"])
 
     # osie
-    ticks = [1000, 925, 850, 700, 500, 400, 300, 250, 200, 150, 100]
+    ticks = [t for t in c["pressure_ticks"] if pt <= t <= pb]
     ax.set_yticks(ticks)
     ax.set_yticklabels([str(t) for t in ticks])
-    ax.set_xticks(np.arange(TMIN, TMAX + 1, 10))
-    ax.set_xlabel("temperatura [°C]")
-    ax.set_ylabel("ciśnienie [hPa]")
+    ax.set_xticks(np.arange(tmin, tmax + 1, 10))
+    ax.set_xlabel(c["xlabel"])
+    ax.set_ylabel(c["ylabel"])
     ax.tick_params(which="both", top=False, right=False)
 
-    # legenda z liniami pomocniczymi
-    from matplotlib.lines import Line2D
     h, l = ax.get_legend_handles_labels()
-    h += [Line2D([], [], color="#d8b365", lw=0.8),
-          Line2D([], [], color="#5ab4ac", lw=0.8, ls="--"),
-          Line2D([], [], color="#7fbf7b", lw=0.8, ls=(0, (1.5, 1.5)))]
-    l += ["sucha adiabata", "wilgotna adiabata", "stosunek zmieszania [g/kg]"]
-    ax.legend(h, l, loc="upper left", fontsize=8)
-
-    if meta:
-        ax.set_title(f"Diagram skew-$T$ – stacja {meta['station']}\n{opis_czasu(meta['time'])}")
+    ax.legend(h + [x[0] for x in legend_extra], l + [x[1] for x in legend_extra],
+              loc=c["legend_loc"])
+    ax.set_title(tytul(cfg, meta))
     return fig, ax
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("csv")
+    ap.add_argument("csv", nargs="+", help="plik(i) CSV sondażu z fetch_data.py")
+    ap.add_argument("--plot-config", help="plik parametrów wykresów (domyślnie plot_config.yaml)")
     ap.add_argument("--out", help="katalog na rysunki (domyślnie <miejsce>/figures)")
-    ap.add_argument("--zmax", type=float, default=12, help="górna granica profilu T(z) [m]")
+    ap.add_argument("--zmax", type=float, help="górna granica profilu T(z) [m], nadpisuje config")
+    ap.add_argument("--only", choices=["profil", "skewT"], help="tylko jeden rodzaj wykresu")
     ap.add_argument("--show", action="store_true")
     a = ap.parse_args()
 
-    path = Path(a.csv)
-    df, meta = load_sounding(path)
-    out = Path(a.out) if a.out else path.parents[2] / "figures"
-    out.mkdir(parents=True, exist_ok=True)
+    pcfg = load_plot_config(a.plot_config)
+    cfg, ext = pcfg["sounding"], pcfg["style"]["format"]
 
-    for name, (fig, _) in {"profil": plot_profile(df, meta, zmax=a.zmax),
-                          "skewT": plot_skewt(df, meta)}.items():
-        fig.savefig(out / f"{path.stem}_{name}.pdf")
-        print(out / f"{path.stem}_{name}.pdf")
+    for f in a.csv:
+        path = Path(f)
+        df, meta = load_sounding(path)
+        out = Path(a.out) if a.out else path.parents[2] / "figures"
+        out.mkdir(parents=True, exist_ok=True)
+        plots = {"profil": lambda: plot_profile(df, meta, cfg, zmax=a.zmax),
+                 "skewT": lambda: plot_skewt(df, meta, cfg)}
+        for name, make in plots.items():
+            if a.only and name != a.only:
+                continue
+            fig, _ = make()
+            fig.savefig(out / f"{path.stem}_{name}.{ext}")
+            print(out / f"{path.stem}_{name}.{ext}")
+            if not a.show:
+                plt.close(fig)
     if a.show:
         plt.show()
 
