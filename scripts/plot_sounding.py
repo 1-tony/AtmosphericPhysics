@@ -242,9 +242,9 @@ def main():
 
     for name, (fig, _) in {"profil": plot_profile(df, meta, zmax=a.zmax),
                           "skewT": plot_skewt(df, meta)}.items():
-        for ext in ("png", "pdf"):
+        for ext in ("pdf"):
             fig.savefig(out / f"{path.stem}_{name}.{ext}")
-        print(out / f"{path.stem}_{name}.png")
+        # print(out / f"{path.stem}_{name}.png")
     if a.show:
         plt.show()
 
