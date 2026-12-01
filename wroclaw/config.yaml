@@ -6,19 +6,24 @@ place:
 date:
   start:    "2026-11-01T00:00:00"
   end:      "2026-11-09T00:00:00"
-  timezone: local
-  
+  timezone: local               # local = Europe/Warsaw, albo np. UTC
+
+
+download:
+  cooldown: 5                   # s – przerwa między zapytaniami i przy ponawianiu
+
 
 sounding:
   backend:  Wyoming
   # https://weather.uwyo.edu/upperair/sounding.shtml
   station_number: 12425
-  soundings: all
+  source:   BUFR                # BUFR / TEMP / UNKNOWN (serwer wybiera sam)
+  soundings: [0, 12]            # godziny UTC, albo all = 00/06/12/18
 
-polution:
-  bakend: gios              
+pollution:
+  backend:  gios
   # https://powietrze.gios.gov.pl/pjp/archive/station_details/117#
   # Wrocław , ul. Wyb. J.Conrada-Korzeniowskiego 18
   station_number: 117
-  data: all                 #zalezy od stacji
-  measurement:  all         # manual / automatic / all
+  data: all                     # all albo lista kodów, np. [PM10, PM2.5, NO2]
+  measurement:  all             # manual / automatic / all

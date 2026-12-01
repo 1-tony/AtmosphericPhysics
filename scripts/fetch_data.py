@@ -28,9 +28,10 @@ GIOS_URL = "https://api.gios.gov.pl/pjp-api/v1/rest"
 
 session = requests.Session()
 session.headers["User-Agent"] = "L1-sondaz/1.0 (student project)"
+COOLDOWN = 5  # s, nadpisywane przez download.cooldown z configu
 
 
-def get(url, params=None, tries=8, wait=15, busy_marker=None):
+def get(url, params=None, tries=8, busy_marker=None):
     """GET z ponawianiem przy przeciążeniu serwera / limicie zapytań."""
     for i in range(tries):
         try:
@@ -44,7 +45,7 @@ def get(url, params=None, tries=8, wait=15, busy_marker=None):
             if r.status_code == 404:
                 return r
             print(f"    HTTP {r.status_code}{' (busy)' if busy else ''}, ponawiam…")
-        time.sleep(wait * (i + 1))
+        time.sleep(COOLDOWN)
     raise RuntimeError(f"nie udało się pobrać {url} {params}")
 
 
@@ -61,6 +62,7 @@ def fetch_soundings(cfg, start, end, out, force):
     sc = cfg["sounding"]
     station = sc["station_number"]
     hours = range(0, 24, 6) if sc.get("soundings", "all") == "all" else [int(h) for h in sc["soundings"]]
+    source = sc.get("source", "UNKNOWN")
     out = out / "sounding"
     out.mkdir(parents=True, exist_ok=True)
 
@@ -76,7 +78,7 @@ def fetch_soundings(cfg, start, end, out, force):
                 found.append(stamp)
             else:
                 print(f"  sondaż {station} {stamp}")
-                params = {"datetime": t.strftime("%Y-%m-%d %H:%M:%S"), "id": station, "src": "UNKNOWN"}
+                params = {"datetime": t.strftime("%Y-%m-%d %H:%M:%S"), "id": station, "src": source}
                 r = get(WYOMING_URL, {**params, "type": "TEXT:CSV"}, busy_marker="too busy")
                 if r.status_code == 200 and r.text[:5].lower() == "time,":
                     csv_path.write_text(r.text)
@@ -85,7 +87,7 @@ def fetch_soundings(cfg, start, end, out, force):
                     found.append(stamp)
                 else:
                     print("    brak sondażu")
-                time.sleep(3)
+                time.sleep(COOLDOWN)
         t += timedelta(hours=6)
     print(f"  sondaży: {len(found)}")
     return found
@@ -103,7 +105,7 @@ def gios_pages(url, key, params=None):
         page += 1
         if page >= d.get("totalPages", 1):
             return rows
-        time.sleep(1)
+        time.sleep(COOLDOWN)
 
 
 def fetch_pollution(cfg, start, end, out, force):
@@ -140,7 +142,7 @@ def fetch_pollution(cfg, start, end, out, force):
                 cet = pd.to_datetime(df["time_cet"]).dt.tz_localize(GIOS_TZ)
                 df.insert(1, "time_utc", cet.dt.tz_convert(UTC).dt.strftime("%Y-%m-%d %H:%M"))
                 df = df.sort_values("time_utc")
-            time.sleep(2)
+            time.sleep(COOLDOWN)
         if df.empty:
             print("    brak danych")
             continue
@@ -165,6 +167,8 @@ def main():
 
     cfg_path = Path(a.config)
     cfg = yaml.safe_load(cfg_path.read_text())
+    global COOLDOWN
+    COOLDOWN = min(float(cfg.get("download", {}).get("cooldown", COOLDOWN)), 5)
     out = cfg_path.parent / "data"
     start, end = parse_dates(cfg)
     print(f"{cfg['place']['name']}: {start} – {end}")
