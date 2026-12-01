@@ -120,9 +120,8 @@ def main():
         fig = plot_group(key, data, place, soundings=not a.no_soundings)
         if fig is None:
             continue
-        for ext in ("png", "pdf"):
-            fig.savefig(out / f"zanieczyszczenia_{key}.{ext}")
-        print(out / f"zanieczyszczenia_{key}.png")
+        fig.savefig(out / f"zanieczyszczenia_{key}.pdf")
+        print(out / f"zanieczyszczenia_{key}.pdf")
     if a.show:
         plt.show()
 
