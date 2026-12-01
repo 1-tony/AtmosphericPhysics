@@ -29,6 +29,11 @@ GROUPS = {
         "unit": "mg/m³",
         "series": [("CO", "CO", "#4d4d4d")],
     },
+    "SO2": {
+        "title": "Dwutlenek siarki",
+        "unit": "µg/m³",
+        "series": [("SO2", "SO2", "#757515")],
+    },
     "NOx": {
         "title": "Tlenki azotu",
         "unit": "µg/m³",
