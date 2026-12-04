@@ -1,4 +1,4 @@
-# Parametry wykresów – wspólne dla plot_sounding.py i plot_pollution.py.
+# Parametry wykresów – wspólne dla plot_sounding.py, plot_pollution.py i plot_clouds.py.
 # Rozmiary w cm i czcionki w pt odpowiadają rzeczywistej wielkości w raporcie A4
 # (szerokość kolumny tekstu ok. 16 cm przy marginesach 2,5 cm) – wstawiaj rysunki
 # w skali 1:1, np. \includegraphics{…} bez width=.
@@ -97,3 +97,34 @@ pollution:
         - {code: NOx, label: "NO$_x$", color: "#542788"}
         - {code: NO2, label: "NO$_2$", color: "#b2182b"}
         - {code: "NO", label: "NO",    color: "#2166ac"}   # cudzysłów: gołe NO to w YAML fałsz
+
+
+clouds:
+  # Podstawa chmur w czasie: METAR (EPWR) i SYNOP (12424) na jednym wykresie.
+  size_cm:   [16, 9]
+  title:     "Podstawa chmur – {place}"
+  xlabel:    "czas GMT+1 {year}"
+  ylabel:    "wysokość nad stacją [m]"
+  utc_offset_h: 1             # przesunięcie osi czasu względem UTC (1 = GMT+1, jak w stężeniach)
+  ymax:      3000             # m; warstwy wyżej są zaznaczane strzałką przy górnej krawędzi
+  metar_limit: 1500           # m – powyżej METAR podaje tylko Cb/TCU (NSC/CAVOK ≠ bezchmurnie)
+  soundings: {show: true, color: "0.55"}
+  legend_ncol: 3
+  zoom_ymax: 600             # drugi rysunek: zbliżenie niskich chmur i mgły (null = bez)
+  metar:
+    # warstwy jako poziome kreski, kolor = pokrycie nieba
+    cover_colors: {FEW: "#c6dbef", SCT: "#6baed6", BKN: "#2171b5", OVC: "#08306b"}
+    cover_labels: {FEW: "METAR FEW 1–2/8", SCT: "METAR SCT 3–4/8",
+                   BKN: "METAR BKN 5–7/8", OVC: "METAR OVC 8/8"}
+    marker_size: 7
+    ceiling:   {show: true, color: "#08306b", label: "METAR pułap (BKN/OVC)"}
+    vv:        {color: "#7f2704", label: "METAR VV (mgła)"}
+    nsc:       {color: "#6baed6", label: "METAR NSC/CAVOK"}
+  synop:
+    # kod h podaje tylko przedział – rysowany jako pionowy pasek
+    h_color:   "#fd8d3c"
+    h_label:   "SYNOP h – przedział"
+    h9_label:  "SYNOP h=9 ($\\geq$2500 m)"
+    clear:     {color: "#fd8d3c", label: "SYNOP N=0 (bezchmurnie)"}
+    obscured:  {color: "0.3", label: "SYNOP niebo niewidoczne"}
+    layers:    {color: "#a63603", label: "SYNOP 333 – warstwa"}

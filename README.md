@@ -19,6 +19,7 @@ scripts/
   fetch_data.py       pobieranie sondaży, pomiarów i depesz wg configu
   decode_obs.py       dekodowanie depesz METAR i SYNOP (FM-12) z polskimi opisami
   list_obs.py         wylistowanie wszystkich informacji z depesz
+  plot_clouds.py      podstawa chmur w czasie: METAR i SYNOP na jednym wykresie
   plot_sounding.py    profil T i Td w funkcji wysokości oraz diagram skew-T
   plot_pollution.py   szeregi czasowe zanieczyszczeń (PM, CO, SO2, NOx)
   plot_style.py       wspólny styl i wczytywanie plot_config.yaml
@@ -138,6 +139,30 @@ Pionowe kropkowane linie oznaczają terminy sondaży (00 i 12 UTC).
 - `--no-soundings` – bez linii terminów sondaży
 - `--plot-config <plik>`, `--out <katalog>`, `--show`
 
+### 4. Podstawa chmur – METAR i SYNOP
+
+```bash
+$PY scripts/plot_clouds.py wroclaw/data
+```
+
+Tworzy `figures/podstawa_chmur.pdf` (do 3000 m) i `figures/podstawa_chmur_nisko.pdf`
+(zbliżenie do 600 m, okresy mgieł). Opcje: `--ymax <m>`, `--no-zoom`, `--name`.
+
+Podstawa chmur nie jest w obu depeszach zdefiniowana tak samo:
+
+- **METAR** podaje każdą warstwę (FEW/SCT/BKN/OVC) w setkach stóp nad lotniskiem
+  (przeliczane × 30,48 m), ale tylko chmury istotne operacyjnie – poniżej 1500 m
+  albo Cb/TCU. `NSC`/`CAVOK` nie znaczy więc „bezchmurnie”. Przy mgle zamiast
+  chmur jest widzialność pionowa `VV`.
+- **SYNOP** w grupie `iRixhVV` podaje tylko przedział (kod h: 0–50, 50–100, …,
+  2000–2500 m) dla najniższej chmury o dowolnym pokryciu; `h=9` to „≥2500 m albo
+  brak chmur”, `h=/` przy N=9 – niebo niewidoczne. Dokładniejsze warstwy
+  (krok 30 m) są w sekcji 333 (`8NsChshs`), ale nie w każdym terminie.
+- SYNOP obserwuje się ok. 10 min przed pełną godziną, METAR o pełnej i o wpół.
+
+Na wykresie przedziały SYNOP są pionowymi paskami, warstwy METAR poziomymi
+kreskami (kolor = pokrycie), a warstwy z sekcji 333 rombami.
+
 ## Parametry wykresów – `plot_config.yaml`
 
 Wygląd wszystkich rysunków ustawia się w `plot_config.yaml`, bez zmian w kodzie:
@@ -149,6 +174,9 @@ Wygląd wszystkich rysunków ustawia się w `plot_config.yaml`, bez zmian w kodz
   i podpisy T/Td; `profile` (rozmiar, `zmax` w m, opisy osi, deficyt punktu rosy)
   oraz `skewt` (zakres ciśnienia i temperatury, nachylenie izoterm, linie
   pomocnicze, chorągiewki wiatru).
+- **`clouds`** – rozmiar, zakres wysokości (`ymax`, `zoom_ymax`), granica
+  raportowania METAR (`metar_limit`), przesunięcie osi czasu, kolory i podpisy
+  wszystkich elementów.
 - **`pollution`** – rozmiar, opisy osi, zapas nad danymi na legendę (`headroom`),
   linie terminów sondaży i definicje grup. Każda grupa ma `title`, `unit`,
   `ymin` (liczba albo `auto`) i listę serii `{code, label, color}`; nową grupę

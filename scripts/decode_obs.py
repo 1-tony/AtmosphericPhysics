@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 KT = 0.514444  # m/s
+HFT = 30.48    # m na 100 ft – wysokości chmur i VV w METAR są w setkach stóp
 
 
 def rh_from(T, Td):
@@ -99,6 +100,23 @@ def decode_wx(tok):
     return text
 
 
+def cloud_layer(m):
+    """(pokrycie, podstawa [m nad lotniskiem], CB/TCU) z dopasowania RE_CLD."""
+    h = None if m.group(2) == "///" else round(int(m.group(2)) * HFT)
+    return m.group(1), h, m.group(3) if m.group(3) not in (None, "///") else None
+
+
+def metar_layers(msg):
+    """Warstwy chmur z części głównej METAR (bez TREND i RMK)."""
+    out = []
+    for t in msg.rstrip("=").split():
+        if t in TREND or t == "RMK":
+            break
+        if m := RE_CLD.match(t):
+            out.append(cloud_layer(m))
+    return out
+
+
 def t_metar(s):
     return -int(s[1:]) if s.startswith("M") else int(s)
 
@@ -153,10 +171,9 @@ def decode_metar(msg):
         elif t == "WS" or t.startswith("R") and ws:
             ws.append(t)
         elif m := RE_CLD.match(t):
-            h = None if m.group(2) == "///" else int(m.group(2)) * 30
-            clouds.append((m.group(1), h, m.group(3) if m.group(3) not in (None, "///") else None))
+            clouds.append(cloud_layer(m))
         elif m := RE_VV.match(t):
-            out["widzialnosc_pionowa"] = None if m.group(1) == "///" else int(m.group(1)) * 30
+            out["widzialnosc_pionowa"] = None if m.group(1) == "///" else round(int(m.group(1)) * HFT)
         elif t in ("NSC", "NCD", "SKC", "CLR"):
             out["chmury"] = {"NSC": "brak istotnych chmur", "NCD": "brak wykrytych chmur"}.get(t, "bezchmurnie")
         elif m := RE_TT.match(t):
@@ -298,6 +315,9 @@ TENDENCY = {0: "wzrost, potem spadek", 1: "wzrost, potem bez zmian", 2: "wzrost"
             6: "spadek, potem bez zmian", 7: "spadek", 8: "bez zmian lub wzrost, potem spadek"}
 H_BASE = {0: "0–50", 1: "50–100", 2: "100–200", 3: "200–300", 4: "300–600", 5: "600–1000",
           6: "1000–1500", 7: "1500–2000", 8: "2000–2500", 9: "≥2500 lub brak chmur"}
+# te same przedziały liczbowo [m]; dla 9 górna granica nieokreślona
+H_RANGE = {0: (0, 50), 1: (50, 100), 2: (100, 200), 3: (200, 300), 4: (300, 600),
+           5: (600, 1000), 6: (1000, 1500), 7: (1500, 2000), 8: (2000, 2500), 9: (2500, None)}
 TR_HOURS = {0: None, 1: 6, 2: 12, 3: 18, 4: 24, 5: 1, 6: 2, 7: 3, 8: 9, 9: 15}
 GROUND = {0: "sucha", 1: "wilgotna", 2: "mokra", 3: "zalana", 4: "zamarznięta",
           5: "gołoledź", 6: "luźny suchy pył/piasek, nie całkowicie", 7: "cienka warstwa pyłu",
@@ -343,6 +363,20 @@ def cloud_height(hh):
         return 21000
     return {90: 0, 91: 50, 92: 100, 93: 200, 94: 300, 95: 600, 96: 1000, 97: 1500,
             98: 2000, 99: 2500}.get(hh)
+
+
+def synop_layers(msg):
+    """Warstwy chmur z grup 8NsChshs sekcji 333: [(okty, rodzaj, podstawa [m])]."""
+    toks = msg.replace("==", "").rstrip("=").split()
+    if "333" not in toks:
+        return []
+    out = []
+    for g in toks[toks.index("333") + 1:]:
+        if g in ("555", "444", "222"):
+            break
+        if len(g) == 5 and g[0] == "8":
+            out.append((num(g[1]), GENUS.get(num(g[2])), cloud_height(num(g[3:]))))
+    return out
 
 
 def precip(rrr, tr):
