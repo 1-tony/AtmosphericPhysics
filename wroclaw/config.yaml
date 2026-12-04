@@ -10,7 +10,10 @@ date:
 
 
 download:
-  cooldown: 5                   # s – przerwa między zapytaniami i przy ponawianiu
+  cooldown:                     # s – przerwa między zapytaniami i przy ponawianiu
+    wyoming: 5                  # bywa „too busy”; przy 5 s pobrało się 16 sondaży
+    gios:    5                  # szybkie API, bez odmów przy tej liczbie zapytań
+    ogimet:  20                 # ma limit zapytań; 1 zapytanie na 30 dni, więc 20 s nic nie kosztuje
 
 
 sounding:
@@ -27,3 +30,13 @@ pollution:
   station_number: 117
   data: all                     # all albo lista kodów, np. [PM10, PM2.5, NO2]
   measurement:  all             # manual / automatic / all
+
+metar:
+  backend:  ogimet
+  # https://www.ogimet.com/metars.phtml.en
+  icao:     EPWR                # lotnisko Wrocław-Strachowice
+
+synop:
+  backend:  ogimet
+  # https://www.ogimet.com/synops.phtml.en
+  station_number: 12424         # Wrocław-Strachowice (stacja synoptyczna IMGW)

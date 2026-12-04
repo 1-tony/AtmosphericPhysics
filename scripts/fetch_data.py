@@ -1,7 +1,9 @@
-"""Pobiera sondaże (Wyoming) i dane o zanieczyszczeniach (GIOŚ) wg config.yaml.
+"""Pobiera sondaże (Wyoming), zanieczyszczenia (GIOŚ) oraz depesze METAR i SYNOP
+(ogimet) wg config.yaml.
 
 Użycie:
     python scripts/fetch_data.py wroclaw/config.yaml [--force]
+    python scripts/fetch_data.py wroclaw/config.yaml --only metar synop
 
 Dane trafiają do <katalog configu>/data/. Istniejące pliki są pomijane
 (chyba że --force), więc przerwane pobieranie można po prostu wznowić.
@@ -25,13 +27,17 @@ GIOS_TZ = ZoneInfo("Etc/GMT-1")  # GIOŚ podaje czas CET (UTC+1) przez cały rok
 
 WYOMING_URL = "https://weather.uwyo.edu/wsgi/sounding"
 GIOS_URL = "https://api.gios.gov.pl/pjp-api/v1/rest"
+OGIMET_URL = "https://www.ogimet.com/cgi-bin"
+SOURCES = ["sounding", "pollution", "metar", "synop"]
 
 session = requests.Session()
 session.headers["User-Agent"] = "L1-sondaz/1.0 (student project)"
-COOLDOWN = 5  # s, nadpisywane przez download.cooldown z configu
+# s – przerwa między zapytaniami i przy ponawianiu, osobno dla każdego serwera;
+# nadpisywane przez download.cooldown z configu
+COOLDOWN = {"wyoming": 5, "gios": 5, "ogimet": 20}
 
 
-def get(url, params=None, tries=8, busy_marker=None):
+def get(url, params=None, tries=8, busy_marker=None, wait=5):
     """GET z ponawianiem przy przeciążeniu serwera / limicie zapytań."""
     for i in range(tries):
         try:
@@ -45,7 +51,7 @@ def get(url, params=None, tries=8, busy_marker=None):
             if r.status_code == 404:
                 return r
             print(f"    HTTP {r.status_code}{' (busy)' if busy else ''}, ponawiam…")
-        time.sleep(COOLDOWN)
+        time.sleep(wait)
     raise RuntimeError(f"nie udało się pobrać {url} {params}")
 
 
@@ -79,15 +85,17 @@ def fetch_soundings(cfg, start, end, out, force):
             else:
                 print(f"  sondaż {station} {stamp}")
                 params = {"datetime": t.strftime("%Y-%m-%d %H:%M:%S"), "id": station, "src": source}
-                r = get(WYOMING_URL, {**params, "type": "TEXT:CSV"}, busy_marker="too busy")
+                wait = COOLDOWN["wyoming"]
+                r = get(WYOMING_URL, {**params, "type": "TEXT:CSV"}, busy_marker="too busy", wait=wait)
                 if r.status_code == 200 and r.text[:5].lower() == "time,":
                     csv_path.write_text(r.text)
-                    r = get(WYOMING_URL, {**params, "type": "TEXT:LIST"}, busy_marker="too busy")
+                    r = get(WYOMING_URL, {**params, "type": "TEXT:LIST"}, busy_marker="too busy",
+                            wait=wait)
                     txt_path.write_text(r.text)  # wskaźniki stabilności, info o stacji
                     found.append(stamp)
                 else:
                     print("    brak sondażu")
-                time.sleep(COOLDOWN)
+                time.sleep(wait)
         t += timedelta(hours=6)
     print(f"  sondaży: {len(found)}")
     return found
@@ -99,13 +107,13 @@ def gios_pages(url, key, params=None):
     params = dict(params or {}, size=500)
     page, rows = 0, []
     while True:
-        r = get(url, {**params, "page": page})
+        r = get(url, {**params, "page": page}, wait=COOLDOWN["gios"])
         d = r.json()
         rows += d.get(key, [])
         page += 1
         if page >= d.get("totalPages", 1):
             return rows
-        time.sleep(COOLDOWN)
+        time.sleep(COOLDOWN["gios"])
 
 
 def fetch_pollution(cfg, start, end, out, force):
@@ -142,7 +150,7 @@ def fetch_pollution(cfg, start, end, out, force):
                 cet = pd.to_datetime(df["time_cet"]).dt.tz_localize(GIOS_TZ)
                 df.insert(1, "time_utc", cet.dt.tz_convert(UTC).dt.strftime("%Y-%m-%d %H:%M"))
                 df = df.sort_values("time_utc")
-            time.sleep(COOLDOWN)
+            time.sleep(COOLDOWN["gios"])
         if df.empty:
             print("    brak danych")
             continue
@@ -158,33 +166,94 @@ def fetch_pollution(cfg, start, end, out, force):
     return meta
 
 
+# ----------------------------------------------------------------- ogimet ---
+
+def ogimet_fetch(endpoint, params, start, end, chunk_days=30):
+    """Surowe wiersze CSV z ogimet (getmetar / getsynop) dla przedziału [start, end].
+
+    Ogimet ma limit zapytań („quota limit”), więc pobieramy dużymi kawałkami
+    (jedno zapytanie na 30 dni) i robimy długą przerwę między zapytaniami.
+    """
+    lines = []
+    t0, t_end = start.astimezone(UTC), end.astimezone(UTC)
+    while t0 < t_end:
+        t1 = min(t0 + timedelta(days=chunk_days), t_end)
+        if lines:
+            time.sleep(COOLDOWN["ogimet"])
+        r = get(f"{OGIMET_URL}/{endpoint}",
+                {**params, "begin": t0.strftime("%Y%m%d%H%M"), "end": t1.strftime("%Y%m%d%H%M")},
+                busy_marker="quota", wait=COOLDOWN["ogimet"])
+        got = [ln for ln in r.text.splitlines() if ln[:1].isalnum() and ln.count(",") >= 6]
+        print(f"    {t0:%Y-%m-%d %H:%M} – {t1:%Y-%m-%d %H:%M} UTC: {len(got)} depesz")
+        lines += got
+        t0 = t1
+    return list(dict.fromkeys(lines))  # bez duplikatów na granicach kawałków
+
+
+def fetch_reports(kind, cfg, start, end, out, force):
+    """kind = metar | synop. Zapisuje <id>_raw.csv (wiersze z ogimet) i <id>.csv (zdekodowane)."""
+    import decode_obs as dec
+
+    c = cfg[kind]
+    sid = str(c["icao"] if kind == "metar" else c["station_number"])
+    out = out / kind
+    out.mkdir(parents=True, exist_ok=True)
+    raw_path, csv_path = out / f"{sid}_raw.csv", out / f"{sid}.csv"
+
+    if raw_path.exists() and not force:
+        lines = raw_path.read_text().splitlines()
+    else:
+        endpoint, params = (("getmetar", {"icao": sid}) if kind == "metar"
+                            else ("getsynop", {"block": sid}))
+        lines = ogimet_fetch(endpoint, params, start, end)
+        raw_path.write_text("\n".join(lines) + "\n")
+        time.sleep(COOLDOWN["ogimet"])
+
+    decoder, cols = ((dec.decode_metar, dec.METAR_COLUMNS) if kind == "metar"
+                     else (dec.decode_synop, dec.SYNOP_COLUMNS))
+    df = dec.to_frame(dec.read_ogimet("\n".join(lines)), decoder, cols)
+    df.to_csv(csv_path, index=False)
+    print(f"  {kind.upper()} {sid}: {len(df)} depesz → {csv_path.name}")
+    return {"id": sid, "n": len(df), "raw": raw_path.name, "file": csv_path.name}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
     ap.add_argument("--force", action="store_true", help="pobierz ponownie istniejące pliki")
-    ap.add_argument("--only", choices=["sounding", "pollution"])
+    ap.add_argument("--only", nargs="+", choices=SOURCES, help="tylko wybrane źródła")
     a = ap.parse_args()
 
     cfg_path = Path(a.config)
     cfg = yaml.safe_load(cfg_path.read_text())
-    global COOLDOWN
-    COOLDOWN = min(float(cfg.get("download", {}).get("cooldown", COOLDOWN)), 5)
+    cd = cfg.get("download", {}).get("cooldown")
+    if isinstance(cd, dict):
+        COOLDOWN.update({k: float(v) for k, v in cd.items()})
+    elif cd is not None:  # jedna liczba dla wszystkich serwerów
+        COOLDOWN.update({k: float(cd) for k in COOLDOWN})
     out = cfg_path.parent / "data"
+    out.mkdir(parents=True, exist_ok=True)
     start, end = parse_dates(cfg)
     print(f"{cfg['place']['name']}: {start} – {end}")
 
-    info = {"place": cfg["place"], "start_utc": start.astimezone(UTC).isoformat(),
-            "end_utc": end.astimezone(UTC).isoformat(),
-            "downloaded": datetime.now(UTC).isoformat(timespec="seconds")}
-    if a.only != "pollution":
+    man = out / "manifest.json"
+    info = json.loads(man.read_text()) if man.exists() else {}
+    info.update({"place": cfg["place"], "start_utc": start.astimezone(UTC).isoformat(),
+                 "end_utc": end.astimezone(UTC).isoformat(),
+                 "downloaded": datetime.now(UTC).isoformat(timespec="seconds")})
+    wanted = a.only or SOURCES
+    if "sounding" in wanted and "sounding" in cfg:
         print("Wyoming:")
         info["soundings"] = fetch_soundings(cfg, start, end, out, a.force)
-    if a.only != "sounding":
+    if "pollution" in wanted and ("pollution" in cfg or "polution" in cfg):
         print("GIOŚ:")
         info["pollution"] = fetch_pollution(cfg, start, end, out, a.force)
+    for kind in ("metar", "synop"):
+        if kind in wanted and kind in cfg:
+            print(f"ogimet {kind.upper()}:")
+            info[kind] = fetch_reports(kind, cfg, start, end, out, a.force)
 
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "manifest.json").write_text(json.dumps(info, indent=2, ensure_ascii=False))
+    man.write_text(json.dumps(info, indent=2, ensure_ascii=False))
     print(f"zapisano w {out}")
 
 

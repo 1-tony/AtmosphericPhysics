@@ -1,12 +1,14 @@
 # L1 – sondaż aerologiczny i jakość powietrza
 
 Zestawienie pionowych profili atmosfery z sondaży aerologicznych ze stężeniami
-zanieczyszczeń przy powierzchni. Dane pochodzą z dwóch źródeł:
+zanieczyszczeń przy powierzchni i obserwacjami meteorologicznymi. Dane pochodzą z trzech źródeł:
 
 - **University of Wyoming** – sondaże (profile *T*, *T*<sub>d</sub>, wiatru),
   [weather.uwyo.edu/upperair](https://weather.uwyo.edu/upperair/sounding.shtml)
 - **GIOŚ** – pomiary jakości powietrza ze stacji monitoringu,
   [powietrze.gios.gov.pl](https://powietrze.gios.gov.pl/pjp/archive)
+- **ogimet** – depesze METAR (lotnisko) i SYNOP (stacja synoptyczna),
+  [ogimet.com](https://www.ogimet.com)
 
 Każde miejsce ma własny katalog z plikiem `config.yaml`; obecnie jest to `wroclaw/`.
 
@@ -14,7 +16,9 @@ Każde miejsce ma własny katalog z plikiem `config.yaml`; obecnie jest to `wroc
 
 ```
 scripts/
-  fetch_data.py       pobieranie sondaży i pomiarów wg configu
+  fetch_data.py       pobieranie sondaży, pomiarów i depesz wg configu
+  decode_obs.py       dekodowanie depesz METAR i SYNOP (FM-12) z polskimi opisami
+  list_obs.py         wylistowanie wszystkich informacji z depesz
   plot_sounding.py    profil T i Td w funkcji wysokości oraz diagram skew-T
   plot_pollution.py   szeregi czasowe zanieczyszczeń (PM, CO, SO2, NOx)
   plot_style.py       wspólny styl i wczytywanie plot_config.yaml
@@ -43,13 +47,15 @@ PY=/Users/leecher/anaconda3/bin/python
 |---|---|
 | `date.start`, `date.end` | okres pobierania |
 | `date.timezone` | `local` (Europe/Warsaw) albo np. `UTC` |
-| `download.cooldown` | przerwa między zapytaniami i przy ponawianiu [s], maks. 5 |
+| `download.cooldown` | przerwa między zapytaniami i przy ponawianiu [s], osobno dla `wyoming`, `gios`, `ogimet` (albo jedna liczba dla wszystkich) |
 | `sounding.station_number` | numer WMO stacji aerologicznej (Wrocław: 12425) |
 | `sounding.source` | `BUFR`, `TEMP` lub `UNKNOWN` (serwer wybiera sam) |
 | `sounding.soundings` | godziny UTC, np. `[0, 12]`, albo `all` (00/06/12/18) |
 | `pollution.station_number` | identyfikator stacji GIOŚ (Wrocław, wyb. Conrada-Korzeniowskiego: 117) |
 | `pollution.data` | `all` albo lista kodów, np. `[PM10, PM2.5, NO2]` |
 | `pollution.measurement` | `automatic`, `manual` lub `all` |
+| `metar.icao` | kod ICAO lotniska (Wrocław-Strachowice: EPWR) |
+| `synop.station_number` | numer WMO stacji synoptycznej (Wrocław-Strachowice: 12424) |
 
 ## Użycie
 
@@ -59,12 +65,13 @@ PY=/Users/leecher/anaconda3/bin/python
 $PY scripts/fetch_data.py wroclaw/config.yaml
 ```
 
-- `--only sounding` / `--only pollution` – tylko jedno źródło
+- `--only metar synop` – tylko wybrane źródła (`sounding`, `pollution`, `metar`, `synop`)
 - `--force` – pobiera ponownie pliki, które już istnieją
 
 Istniejące pliki są pomijane, więc przerwane pobieranie wystarczy uruchomić
 ponownie. Serwer Wyoming bywa przeciążony („server is too busy”) – skrypt wtedy
-ponawia zapytanie co `cooldown` sekund, najwyżej 8 razy.
+ponawia zapytanie co `cooldown` sekund, najwyżej 8 razy. Ogimet ma limit zapytań,
+dlatego pobiera się z niego jednym zapytaniem na 30 dni, z 20-sekundową przerwą.
 
 Wynik w `wroclaw/data/`:
 
@@ -73,7 +80,30 @@ Wynik w `wroclaw/data/`:
   i wskaźnikami stabilności (HTML)
 - `pollution/117_<stanowisko>_<wskaźnik>.csv` – pomiary godzinowe; kolumny
   `time_utc` i `time_cet`
+- `metar/EPWR_raw.csv`, `synop/12424_raw.csv` – depesze w postaci z ogimet
+  (`stacja,RRRR,MM,DD,GG,mm,depesza`)
+- `metar/EPWR.csv`, `synop/12424.csv` – depesze rozkodowane: jedna depesza na wiersz,
+  czas w UTC, ostatnia kolumna `raw` z oryginałem
 - `manifest.json` – podsumowanie pobrania
+
+### Depesze METAR i SYNOP
+
+```bash
+$PY scripts/list_obs.py wroclaw/data
+```
+
+Dla każdej zmiennej wypisuje opis, jednostkę, liczbę depesz z tą informacją
+i zakres wartości, a na końcu jedną depeszę rozkodowaną pole po polu
+(`--example "2026-11-05 06:00"` wybiera konkretną, `--only metar|synop`).
+
+- **METAR** (co 30 min): wiatr i porywy, widzialność i RVR, zjawiska (mgła,
+  opady…), warstwy chmur i pułap, widzialność pionowa, T, Td, wilgotność, QNH,
+  prognoza TREND.
+- **SYNOP** (co godzinę): zachmurzenie, wiatr, widzialność, T, Td, wilgotność,
+  ciśnienie na stacji i nad morzem, tendencja 3 h, opad, stan pogody bieżącej
+  (kod ww) i ubiegłej, rodzaje chmur CL/CM/CH; w sekcji 333 (głównie terminy
+  główne): Tmax, Tmin, stan gruntu, Tmin przy gruncie, usłonecznienie, dobowy
+  opad, warstwy chmur, porywy.
 
 ### 2. Sondaż: profil i skew-T
 
