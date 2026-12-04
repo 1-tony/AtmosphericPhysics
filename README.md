@@ -133,10 +133,10 @@ $PY scripts/plot_pollution.py wroclaw/data
 
 Osobne, poziome wykresy `figures/zanieczyszczenia_<grupa>.pdf` dla grup
 `PM` (PM10, PM2.5), `CO`, `SO2` i `NOx` (NO, NO2, NOx) za cały okres.
-Pionowe kropkowane linie oznaczają terminy sondaży (00 i 12 UTC).
+Linie terminów sondaży (00 i 12 UTC) są domyślnie wyłączone; włącza je `soundings.show: true` w `plot_config.yaml`.
 
 - `--groups PM NOx` – tylko wybrane grupy
-- `--no-soundings` – bez linii terminów sondaży
+- `--no-soundings` – wymusza brak linii terminów sondaży, nawet gdy są włączone w configu
 - `--plot-config <plik>`, `--out <katalog>`, `--show`
 
 ### 4. Podstawa chmur – METAR i SYNOP

@@ -65,7 +65,7 @@ pollution:
   legend_loc: upper left
   headroom:   0.22        # wolne miejsce nad danymi na legendę (ułamek zakresu y)
   soundings:                      # pionowe linie w terminach sondaży
-    show:  true
+    show:  false                  # domyślnie wyłączone
     color: "0.55"
     label: "termin sondażu (00/12 UTC)"
   # ymin: liczba albo auto (dopasowanie do danych)
@@ -108,7 +108,7 @@ clouds:
   utc_offset_h: 1             # przesunięcie osi czasu względem UTC (1 = GMT+1, jak w stężeniach)
   ymax:      3000             # m; warstwy wyżej są zaznaczane strzałką przy górnej krawędzi
   metar_limit: 1500           # m – powyżej METAR podaje tylko Cb/TCU (NSC/CAVOK ≠ bezchmurnie)
-  soundings: {show: true, color: "0.55"}
+  soundings: {show: false, color: "0.55"}   # domyślnie wyłączone
   legend_ncol: 3
   zoom_ymax: 600             # drugi rysunek: zbliżenie niskich chmur i mgły (null = bez)
   metar:

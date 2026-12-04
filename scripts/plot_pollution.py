@@ -2,11 +2,11 @@
 
 Użycie:
     python scripts/plot_pollution.py wroclaw/data
-    python scripts/plot_pollution.py wroclaw/data --groups PM SO2 --no-soundings
+    python scripts/plot_pollution.py wroclaw/data --groups PM SO2
 
 Grupy, serie, kolory, jednostki i dolną granicę osi y (`ymin`: liczba albo auto)
 ustawia się w plot_config.yaml, sekcja pollution. Czas na osi: CET (GMT+1),
-tak jak podaje GIOŚ. Pionowe linie = terminy sondaży (00 i 12 UTC).
+tak jak podaje GIOŚ. Linie terminów sondaży – opcjonalne, domyślnie wyłączone (soundings.show).
 """
 
 import argparse
@@ -65,7 +65,7 @@ def plot_group(g, data_dir, place, cfg, soundings=True):
     ax.set_ylim(lo, hi + cfg.get("headroom", 0) * (hi - lo))
 
     sc = cfg.get("soundings") or {}
-    if soundings and sc.get("show", True):
+    if soundings and sc.get("show", False):
         first = True
         for ts in sounding_times(data_dir):
             if t0 <= ts <= t1:
