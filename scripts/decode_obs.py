@@ -309,6 +309,10 @@ CH = {0: "brak", 1: "Ci fibratus/uncinus", 2: "Ci spissatus/castellanus/floccus"
       3: "Ci spissatus cumulonimbogenitus", 4: "Ci uncinus, narastający",
       5: "Ci/Cs pasmami, < 45° nad horyzontem", 6: "Ci/Cs, > 45°, nie całe niebo",
       7: "Cs na całym niebie", 8: "Cs, nie całe niebo", 9: "Cc"}
+# skróty rodzajów dla kodów CL/CM/CH – do meteogramów (0 = brak chmur danego piętra)
+CL_ABBR = {1: "Cu", 2: "Cu", 3: "Cb", 4: "Sc", 5: "Sc", 6: "St", 7: "St", 8: "Cu Sc", 9: "Cb"}
+CM_ABBR = {1: "As", 2: "As", 3: "Ac", 4: "Ac", 5: "Ac", 6: "Ac", 7: "Ac", 8: "Ac", 9: "Ac"}
+CH_ABBR = {1: "Ci", 2: "Ci", 3: "Ci", 4: "Ci", 5: "Cs", 6: "Cs", 7: "Cs", 8: "Cs", 9: "Cc"}
 GENUS = {0: "Ci", 1: "Cc", 2: "Cs", 3: "Ac", 4: "As", 5: "Ns", 6: "Sc", 7: "St", 8: "Cu", 9: "Cb"}
 TENDENCY = {0: "wzrost, potem spadek", 1: "wzrost, potem bez zmian", 2: "wzrost",
             3: "spadek lub bez zmian, potem wzrost", 4: "bez zmian", 5: "spadek, potem wzrost",
@@ -478,6 +482,7 @@ def decode_synop(msg):
                 out["chmury_niskie"] = CL.get(cl)
                 out["chmury_srednie"] = CM.get(cm)
                 out["chmury_wysokie"] = CH.get(ch)
+                out["cl_kod"], out["cm_kod"], out["ch_kod"] = cl, cm, ch
             elif k == "9":
                 out["godzina_obserwacji"] = g[1:]
 
@@ -561,6 +566,9 @@ SYNOP_COLUMNS = {
     "chmury_niskie": ("chmury piętra niskiego CL", ""),
     "chmury_srednie": ("chmury piętra średniego CM", ""),
     "chmury_wysokie": ("chmury piętra wysokiego CH", ""),
+    "cl_kod": ("kod CL (tabela 0513)", ""),
+    "cm_kod": ("kod CM (tabela 0515)", ""),
+    "ch_kod": ("kod CH (tabela 0509)", ""),
     "godzina_obserwacji": ("rzeczywisty czas obserwacji (9GGgg)", "GGgg"),
     "temp_max": ("temperatura maksymalna (sekcja 333)", "°C"),
     "temp_min": ("temperatura minimalna (sekcja 333)", "°C"),
