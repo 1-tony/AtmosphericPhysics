@@ -21,9 +21,11 @@ scripts/
   list_obs.py         wylistowanie wszystkich informacji z depesz
   plot_clouds.py      meteogram chmur: rodzaje, zachmurzenie i podstawa z METAR i SYNOP
   plot_sounding.py    profil T i Td w funkcji wysokości oraz diagram skew-T
+  plot_sounding_grid.py  siatka skew-T 2×4: dzień po dniu, 00 i 12 UTC w panelu
   plot_pollution.py   szeregi czasowe zanieczyszczeń (PM, CO, SO2, NOx)
   plot_style.py       wspólny styl i wczytywanie plot_config.yaml
 plot_config.yaml      parametry wszystkich wykresów
+make_figures.sh       wszystkie rysunki do sprawozdania → report/img
 wroclaw/
   config.yaml         konfiguracja miejsca, okresu i stacji
   data/               pobrane dane (poza repozytorium)
@@ -124,6 +126,25 @@ stosunku zmieszania, wiatr w węzłach).
 
 Tytuł obu wykresów to miejsce i czas, np. „Wrocław, 6 listopada 2026, 00 UTC (01:00 CET)”;
 nazwa miejsca pochodzi z `config.yaml` danego katalogu.
+
+Siatka do sprawozdania – osiem dni, w każdym panelu sondaż 00 UTC (linia ciągła)
+i 12 UTC (przerywana), do 100 hPa, bez legendy i wiatru (opis linii w podpisie rysunku):
+
+```bash
+$PY scripts/plot_sounding_grid.py wroclaw/data --out report/img
+```
+
+Parametry w `plot_config.yaml`, sekcja `sounding.grid` (układ, rozmiar, zakres
+temperatury, style linii terminów, marginesy).
+
+### Wszystkie rysunki do sprawozdania
+
+```bash
+./make_figures.sh
+```
+
+Zapisuje PDF-y do `report/img/`. Interpreter, katalog danych i wyjścia można
+zmienić: `PY=python3 OUT=inny/katalog ./make_figures.sh inne/data`.
 
 ### 3. Zanieczyszczenia
 

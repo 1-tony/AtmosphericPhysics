@@ -56,6 +56,28 @@ sounding:
                      label: "stosunek zmieszania [g/kg]", label_size: 8}
     barbs:          {show: true, step_hPa: 50, length: 5, label: "wiatr\n[kt]"}
 
+  grid:                     # plot_sounding_grid.py – skew-T dzień po dniu, 00 i 12 UTC w panelu
+    name:      sondaze_skewT
+    size_cm:   [16, 22]     # pełna kolumna A4 pionowo
+    shape:     [4, 2]       # wiersze, kolumny (kolejne dni wierszami)
+    wspace:    0.04
+    hspace:    0.04
+    # klucze jak w skewt nadpisują skewt tylko w siatce
+    p_top:     100
+    t_min:     -30
+    t_max:     30
+    isobars:   {step: 100, color: "0.85"}
+    pressure_ticks: [1000, 850, 700, 500, 400, 300, 200, 150]   # bez 100 – nie zachodzi na 1000 panelu wyżej
+    mixing_ratio_labels: false
+    linestyles: {"00": "-", "12": "--"}   # termin → styl linii (bez legendy – opis w podpisie)
+    line_width: 1.1
+    day_label: "{day} {month}"            # np. 3 XI
+    label_xy:  [0.96, 0.97]               # położenie etykiety dnia (ułamek osi)
+    label_size: 10
+    margins:   {left: 0.1, right: 0.99, top: 0.99, bottom: 0.055}   # ułamki rysunku
+    xlabel_y:  0.01
+    ylabel_x:  0.01
+
 
 pollution:
   size_cm:  [16, 6.5]

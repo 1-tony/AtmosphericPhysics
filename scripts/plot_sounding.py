@@ -119,18 +119,17 @@ def plot_profile(df, meta, cfg, zmax=None, ax=None):
 
 
 # ------------------------------------------------------------------ skew-T ---
-def plot_skewt(df, meta, cfg, ax=None):
-    c = cfg["skewt"]
+def skewt_background(ax, c, mr_labels=True):
+    """Siatka diagramu skew-T na osi ax: izobary, izotermy, adiabaty, stosunek zmieszania.
+
+    Zwraca funkcję sx(T, p) → współrzędna x oraz listę (uchwyt, opis) do legendy.
+    """
     pb, pt, skew = float(c["p_bottom"]), float(c["p_top"]), float(c["skew"])
     tmin, tmax = c["t_min"], c["t_max"]
 
     def sx(T, p):
         return np.asarray(T) + skew * np.log(pb / np.asarray(p))
 
-    if ax is None:
-        fig, ax = plt.subplots(figsize=figsize(c["size_cm"]))
-    else:
-        fig = ax.figure
     ax.set_yscale("log")
     ax.set_ylim(pb, pt)
     ax.set_xlim(tmin, tmax)
@@ -162,7 +161,7 @@ def plot_skewt(df, meta, cfg, ax=None):
     # wilgotne adiabaty
     a = c["moist_adiabats"]
     if a:
-        pm = np.geomspace(pb, a["p_top"], 120)
+        pm = np.geomspace(pb, max(a["p_top"], pt), 120)
         for Ts in np.arange(a["start"], a["stop"] + 1, a["step"]):
             ax.plot(sx(moist_adiabat(Ts, pm), pm), pm, color=a["color"], alpha=0.75, ls="--", **kw)
         legend_extra.append((Line2D([], [], color=a["color"], lw=0.8, ls="--"), a["label"]))
@@ -176,17 +175,39 @@ def plot_skewt(df, meta, cfg, ax=None):
             ln = np.log(e / 6.112)
             Tw = 243.5 * ln / (17.67 - ln)
             ax.plot(sx(Tw, pw), pw, color=a["color"], alpha=0.8, ls=(0, (1.5, 1.5)), **kw)
-            ax.text(sx(Tw[-1], a["p_top"]), a["p_top"] * 0.98, f"{w:g}", color="#4d9a4a",
-                    fontsize=a.get("label_size", 8), ha="center", va="bottom", clip_on=True)
+            if mr_labels:
+                ax.text(sx(Tw[-1], a["p_top"]), a["p_top"] * 0.98, f"{w:g}", color="#4d9a4a",
+                        fontsize=a.get("label_size", 8), ha="center", va="bottom", clip_on=True)
         legend_extra.append((Line2D([], [], color=a["color"], lw=0.8, ls=(0, (1.5, 1.5))),
                              a["label"]))
 
-    # profil
-    d = df[(df["p"] >= pt) & (df["p"] <= pb)]
-    ax.plot(sx(d["T"], d["p"]), d["p"], color=cfg["colors"]["T"], lw=1.5, zorder=5,
-            label=cfg["labels"]["T"])
-    ax.plot(sx(d["Td"], d["p"]), d["p"], color=cfg["colors"]["Td"], lw=1.5, zorder=5,
-            label=cfg["labels"]["Td"])
+    ticks = [t for t in c["pressure_ticks"] if pt <= t <= pb]
+    ax.set_yticks(ticks)
+    ax.set_yticklabels([str(t) for t in ticks])
+    ax.set_xticks(np.arange(tmin, tmax + 1, 10))
+    ax.tick_params(which="both", top=False, right=False)
+    return sx, legend_extra
+
+
+def skewt_profile(ax, df, sx, cfg, c, **kw):
+    """T i Td w zakresie ciśnień diagramu; kw – np. ls, lw."""
+    d = df[(df["p"] >= float(c["p_top"])) & (df["p"] <= float(c["p_bottom"]))]
+    style = {"lw": 1.5, "zorder": 5, **kw}
+    ax.plot(sx(d["T"], d["p"]), d["p"], color=cfg["colors"]["T"], label=cfg["labels"]["T"], **style)
+    ax.plot(sx(d["Td"], d["p"]), d["p"], color=cfg["colors"]["Td"], label=cfg["labels"]["Td"],
+            **style)
+    return d
+
+
+def plot_skewt(df, meta, cfg, ax=None):
+    c = cfg["skewt"]
+    pt = float(c["p_top"])
+    if ax is None:
+        fig, ax = plt.subplots(figsize=figsize(c["size_cm"]))
+    else:
+        fig = ax.figure
+    sx, legend_extra = skewt_background(ax, c)
+    d = skewt_profile(ax, df, sx, cfg, c)
 
     # wiatr (chorągiewki, węzły)
     b = c.get("barbs") or {}
@@ -209,15 +230,8 @@ def plot_skewt(df, meta, cfg, ax=None):
             sp.set_visible(False)
         axb.set_title(b["label"], fontsize=plt.rcParams["legend.fontsize"])
 
-    # osie
-    ticks = [t for t in c["pressure_ticks"] if pt <= t <= pb]
-    ax.set_yticks(ticks)
-    ax.set_yticklabels([str(t) for t in ticks])
-    ax.set_xticks(np.arange(tmin, tmax + 1, 10))
     ax.set_xlabel(c["xlabel"])
     ax.set_ylabel(c["ylabel"])
-    ax.tick_params(which="both", top=False, right=False)
-
     h, l = ax.get_legend_handles_labels()
     ax.legend(h + [x[0] for x in legend_extra], l + [x[1] for x in legend_extra],
               loc=c["legend_loc"])
