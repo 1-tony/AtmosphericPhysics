@@ -206,7 +206,10 @@ Wygląd wszystkich rysunków ustawia się w `plot_config.yaml`, bez zmian w kodz
 
 - **`style`** – czcionka, rozmiary pisma [pt], grubość linii, format zapisu (`pdf`).
   Rozmiary rysunków (`size_cm`) i czcionek odpowiadają rzeczywistej wielkości
-  w raporcie A4 (kolumna tekstu ok. 16 cm), więc rysunki wstawia się w skali 1:1.
+  w raporcie A4, więc rysunki wstawia się w skali 1:1 (`\includegraphics{…}` bez `width=`).
+  Szerokość ≤ 1 w `size_cm` to ułamek `text_width_cm` (szerokość tekstu raportu, 17 cm).
+  Gdy jest `latex_preamble`, tekst rysunków składa pdflatex (backend pgf) – ta sama
+  czcionka co w raporcie (Latin Modern); wymaga TeX Live.
 - **`sounding`** – szablon tytułu (`{place}`, `{date}`, `{utc}`, `{local}`), kolory
   i podpisy T/Td; `profile` (rozmiar, `zmax` w m, opisy osi, deficyt punktu rosy)
   oraz `skewt` (zakres ciśnienia i temperatury, nachylenie izoterm, linie

@@ -143,7 +143,7 @@ def main():
         fig = plot_grid(data, cfg, kind)
         name = cfg["grid"]["name"] if kind == "skewT" else cfg["grid"]["height"]["name"]
         path = out / f"{name}.{pcfg['style']['format']}"
-        fig.savefig(path)
+        fig.savefig(path, bbox_inches=fig.bbox_inches)   # dokładnie size_cm – marginesy z configu
         print(path)
         if not a.show:
             plt.close(fig)

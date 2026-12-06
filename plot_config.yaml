@@ -1,9 +1,13 @@
 # Parametry wykresów – wspólne dla plot_sounding.py, plot_pollution.py i plot_clouds.py.
-# Rozmiary w cm i czcionki w pt odpowiadają rzeczywistej wielkości w raporcie A4
-# (szerokość kolumny tekstu ok. 16 cm przy marginesach 2,5 cm) – wstawiaj rysunki
-# w skali 1:1, np. \includegraphics{…} bez width=.
+# Rozmiary w cm i czcionki w pt odpowiadają rzeczywistej wielkości w raporcie A4 –
+# wstawiaj rysunki w skali 1:1: \includegraphics{…} bez width=.
+# Szerokość ≤ 1 w size_cm to ułamek szerokości tekstu (text_width_cm), np. [1, 10].
 
 style:
+  text_width_cm: 17         # \textwidth raportu: A4 210 mm − marginesy 2 × 20 mm
+  # tekst rysunków składa pdflatex z tą preambułą (czcionka jak w raporcie);
+  # usuń klucz, żeby wrócić do czcionek matplotlib (font_serif)
+  latex_preamble: "\\usepackage[T1]{fontenc}\\usepackage{lmodern}\\usepackage{textcomp}"
   font_family:  serif
   font_serif:   [STIX Two Text, STIXGeneral, DejaVu Serif]
   mathtext:     stix
@@ -58,7 +62,7 @@ sounding:
 
   grid:                     # plot_sounding_grid.py – dzień po dniu, 00 i 12 UTC w panelu
     name:      sondaze_skewT
-    size_cm:   [16, 14]     # szerokość kolumny A4
+    size_cm:   [1, 10]      # pełna szerokość tekstu raportu
     shape:     [2, 4]       # wiersze, kolumny (kolejne dni wierszami)
     wspace:    0.04
     hspace:    0.04
@@ -77,8 +81,8 @@ sounding:
     day_label: "{day} {month}"            # np. 3 XI
     label_xy:  [0.96, 0.97]               # położenie etykiety dnia (ułamek osi)
     label_size: 10
-    margins:   {left: 0.1, right: 0.99, top: 0.99, bottom: 0.085}   # ułamki rysunku
-    xlabel_y:  0.005
+    margins:   {left: 0.1, right: 0.99, top: 0.985, bottom: 0.125}   # ułamki rysunku
+    xlabel_y:  0.03
     ylabel_x:  0.01
 
     height:                 # wersja T(z) – ten sam układ, kolory i marginesy co wyżej

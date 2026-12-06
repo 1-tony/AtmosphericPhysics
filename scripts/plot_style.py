@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import matplotlib.backend_bases
 import matplotlib.pyplot as plt
 import yaml
 
@@ -19,6 +20,12 @@ def load_plot_config(path=None):
 
 
 def apply_style(s):
+    global TEXT_WIDTH_CM
+    TEXT_WIDTH_CM = s["text_width_cm"]
+    if s.get("latex_preamble"):   # tekst składa pdflatex – czcionka i rozmiary jak w raporcie
+        matplotlib.backend_bases.register_backend("pdf", "matplotlib.backends.backend_pgf")
+        plt.rcParams.update({"pgf.texsystem": "pdflatex", "pgf.rcfonts": False,
+                             "pgf.preamble": s["latex_preamble"]})
     plt.rcParams.update({
         "font.family": s["font_family"],
         "font.serif": s["font_serif"],
@@ -52,7 +59,9 @@ def apply_style(s):
 
 
 def figsize(size_cm):
-    return (size_cm[0] * CM, size_cm[1] * CM)
+    """[szerokość, wysokość] w cm; szerokość ≤ 1 to ułamek szerokości tekstu raportu."""
+    w, h = size_cm
+    return ((w * TEXT_WIDTH_CM if w <= 1 else w) * CM, h * CM)
 
 
 def place_name(place_dir):
