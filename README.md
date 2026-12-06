@@ -162,6 +162,14 @@ Osobne, poziome wykresy `figures/zanieczyszczenia_<grupa>.pdf` dla grup
 `PM` (PM10, PM2.5), `CO`, `SO2` i `NOx` (NO, NO2, NOx) za cały okres.
 Linie terminów sondaży (00 i 12 UTC) są domyślnie wyłączone; włącza je `soundings.show: true` w `plot_config.yaml`.
 
+Do sprawozdania – jedna kanapka `zanieczyszczenia.pdf` na szerokość tekstu: pasy PM,
+NOx, a na dole CO (lewa oś) i SO2 (prawa oś), opisy osi w kolorze serii. Układ pasów
+w `pollution.stack.panels`:
+
+```bash
+$PY scripts/plot_pollution.py wroclaw/data --stack --out report/img
+```
+
 - `--groups PM NOx` – tylko wybrane grupy
 - `--no-soundings` – wymusza brak linii terminów sondaży, nawet gdy są włączone w configu
 - `--plot-config <plik>`, `--out <katalog>`, `--show`

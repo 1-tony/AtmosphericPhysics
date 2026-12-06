@@ -62,7 +62,7 @@ sounding:
 
   grid:                     # plot_sounding_grid.py – dzień po dniu, 00 i 12 UTC w panelu
     name:      sondaze_skewT
-    size_cm:   [1, 10]      # pełna szerokość tekstu raportu
+    size_cm:   [1, 11]      # pełna szerokość tekstu raportu
     shape:     [2, 4]       # wiersze, kolumny (kolejne dni wierszami)
     wspace:    0.04
     hspace:    0.04
@@ -79,8 +79,8 @@ sounding:
       "12": {T: "#ff1f1f", Td: "#00b8d9"} # dzień: ostry czerwony / cyjan
     line_width: 0.9
     day_label: "{day} {month}"            # np. 3 XI
-    label_xy:  [0.96, 0.97]               # położenie etykiety dnia (ułamek osi)
-    label_size: 10
+    label_xy:  [0.25, 0.1]               # położenie etykiety dnia (ułamek osi)
+    label_size: 11
     margins:   {left: 0.1, right: 0.99, top: 0.985, bottom: 0.125}   # ułamki rysunku
     xlabel_y:  0.03
     ylabel_x:  0.01
@@ -106,6 +106,14 @@ pollution:
     show:  false                  # domyślnie wyłączone
     color: "0.55"
     label: "termin sondażu (00/12 UTC)"
+  stack:                          # plot_pollution.py --stack – kanapka ze wspólną osią czasu
+    name:      zanieczyszczenia
+    size_cm:   [1, 15]              # pełna szerokość tekstu raportu
+    panels:    [[PM], [NOx], [CO, SO2]]   # pasy od góry; dwie grupy = lewa i prawa oś y
+    hspace:    0.07
+    twin_ylabel: "{label} [{unit}]"
+    twin_headroom: 0.05
+    margins:   {left: 0.09, right: 0.91, top: 0.99, bottom: 0.08}   # ułamki rysunku
   # ymin: liczba albo auto (dopasowanie do danych)
   groups:
     PM:
