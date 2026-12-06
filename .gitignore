@@ -1,3 +1,7 @@
 */data
 */figures
+report/**
+!report/**/
+!report/**/*.tex
+!report/**/*.pdf
 __pycache__/

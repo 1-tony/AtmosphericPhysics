@@ -1,0 +1,120 @@
+\documentclass[11pt]{article}
+\usepackage[polish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{fontspec}
+% \usepackage[dvipsnames]{xcolor}
+
+
+\usepackage{amsmath, blindtext, booktabs, comment, enumitem, float, gensymb, geometry, graphicx, listings, lscape, multirow, pgfplots, rotating, subfig, svg, tabularx, tabto, tabulary, textcomp, tikz, wasysym, wrapfig, wasysym}
+\usepackage[colorlinks=true, allcolors=black]{hyperref}
+\usepackage[sorting=none]{biblatex}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=newest}
+\pgfplotsset{plot coordinates/math parser=false}
+\newlength\figureheight
+\newlength\figurewidth
+\usetikzlibrary{calc}
+\usepackage{svg}
+
+\begin{comment}
+blindtext   -   lorem impsum
+booktabs    -   table genrator tak chce
+comment     -   komentarze jak ten
+enumitem    -   bibliografia
+float       -   ścisłe położenie wstawień
+geometry    -   zmiana marginesów
+graphicx    -   obsługa plików eps
+svg         -   svg
+tabto       -   przerwa tabulatorowa
+tabulary    -   epicka paczka tabel
+tikz        -   ryzowanie
+\end{comment}
+%Dodając jakąś package wstawiaj ją alfabetycznie i opisuj
+
+\geometry{a4paper, right=20mm, left=20mm, top=17mm, bottom=27mm}  
+\usepackage[table,xcdraw]{xcolor}
+\usepackage[colorlinks=true, allcolors=black]{hyperref}
+\usepackage[export]{adjustbox}  
+\setlength{\columnsep}{1cm}
+%% ======================================================
+\usepackage[width=.8\textwidth]{caption}
+\usepackage[figurename=Rys.]{caption}
+\DeclareCaptionFormat{custom}
+{{\textbf{#1#2}#3}}
+\captionsetup{format=custom}
+%% ======================================================
+% \usepackage{minted}
+% \usemintedstyle{pastie}
+\usepackage{accsupp}
+\newcommand{\noncopynumber}[1]{%
+    \BeginAccSupp{method=escape,ActualText={}}%
+    #1%
+    \EndAccSupp{}%
+}
+
+\lstset {%
+    numbers = left,%
+    numberstyle=\tiny\noncopynumber
+}
+% \usepackage{accsupp}
+% \newcommand{\noncopynumber}[1]{%
+%     \BeginAccSupp{method=escape,ActualText={}}%
+%     #1%
+%     \EndAccSupp{}%
+% }
+% \renewcommand{\theFancyVerbLine}{\noncopynumber{\arabic{FancyVerbLine}}}
+%% ======================================================
+% \graphicspath{{.//}{Media}}    %wstawaiając cokolwiek wiemy że jest w Media
+% \addbibresource{Kontenty/Bibliografia.bib}
+%% ======================================================
+\begin{document}
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    {\scshape\Large Wydział Uczelni \par}
+
+    \vspace{1.5cm}
+    {\scshape\large przeedmiot \par}
+    \vspace{1cm}
+    \rule{\linewidth}{0.5mm} \\[0.4cm]
+    {\huge \bfseries Tytul 1} \\[0.2cm]
+    {\large \itshape i kontynuacja } \\
+    \rule{\linewidth}{0.5mm}
+    \vspace{2cm}
+
+    
+    \begin{minipage}{0.4\textwidth}
+        \begin{flushleft} \large
+            \emph{Autorzy:}\\
+            NAzwisko imie
+        \end{flushleft}
+    \end{minipage}
+    ~
+    \begin{minipage}{0.4\textwidth}
+        \begin{flushright} \large
+            \emph{Prowadzący:} \\
+            prof. dr hab. inż. \\
+        \end{flushright}
+    \end{minipage}
+    \vspace{3cm}
+    \tableofcontents
+    \vfill
+    {\large \today}
+\end{titlepage}
+%% ======================================================
+%% ======================================================
+% \chapter{Zmierzone profile pionowe}
+\input{files/1intro.tex}
+% \input{Kontenty/2.1Problem}
+% \input{Kontenty/3.1Wyniki}
+% \input{Kontenty/4.1Wnioski}
+% \input{Kontenty/5.1Podsumowanie}
+% \input{Kontenty/6.1Aneks}
+% ======================================================
+\clearpage
+% \printbibliography[heading=bibintoc,title={Literatura}]
+%% ======================================================
+%\input{Kontenty/6.1Aneks}
+%% ======================================================
+\end{document}
+%% ======================================================
