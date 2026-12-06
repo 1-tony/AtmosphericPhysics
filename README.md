@@ -19,7 +19,7 @@ scripts/
   fetch_data.py       pobieranie sondaży, pomiarów i depesz wg configu
   decode_obs.py       dekodowanie depesz METAR i SYNOP (FM-12) z polskimi opisami
   list_obs.py         wylistowanie wszystkich informacji z depesz
-  plot_clouds.py      meteogram chmur: rodzaje, zachmurzenie i podstawa z METAR i SYNOP
+  plot_clouds.py      meteogram chmur: zachmurzenie i podstawa warstw z METAR i SYNOP
   plot_sounding.py    profil T i Td w funkcji wysokości oraz diagram skew-T
   plot_sounding_grid.py  siatki 2×4 dzień po dniu (skew-T i T(z) nad gruntem), 00 i 12 UTC w panelu
   plot_pollution.py   szeregi czasowe zanieczyszczeń (PM, CO, SO2, NOx)
@@ -180,13 +180,17 @@ $PY scripts/plot_pollution.py wroclaw/data --stack --out report/img
 $PY scripts/plot_clouds.py wroclaw/data
 ```
 
-Tworzy `figures/chmury.pdf` – meteogram w formacie A4 poziomo z trzema pasami
+Tworzy `figures/chmury.pdf` – meteogram na szerokość tekstu raportu z dwoma pasami
 na wspólnej osi czasu (dolna oś GMT+1, górna UTC jak w depeszach):
 
-1. **rodzaje chmur** CH / CM / CL z SYNOP (grupa `8NhCLCMCH`), skróty co 6 h;
-2. **zachmurzenie** w oktach: pola SYNOP N (ogólne) i Nh (niskie), linia METAR –
-   największe zgłoszone pokrycie, kreskowanie – niebo niewidoczne (N=9);
-3. **podstawa chmur** na osi pierwiastkowej (czytelne i mgły, i chmury ~1500 m).
+1. **zachmurzenie** w oktach: ogólne (SYNOP N) i chmur niskich (SYNOP Nh);
+2. **podstawa warstw** do 1500 m na osi pierwiastkowej (czytelne i mgły, i chmury
+   ~1000 m) – warstwy METAR i SYNOP 333 jedną kreską w kolorze klasy pokrycia
+   (FEW 1–2, SCT 3–4, BKN 5–7, OVC 8 okt), szara kreska na górnej krawędzi –
+   brak chmur poniżej 1500 m (NSC/CAVOK).
+
+W obu pasach szare tło to mgła lub niebo niewidoczne (METAR VV, SYNOP N=9).
+Legenda jest pod wykresem.
 
 Opcje: `--ymax <m>` (górna granica podstawy), `--name` (nazwa pliku), `--plot-config`,
 `--out`, `--show`.
@@ -203,11 +207,6 @@ Podstawa chmur nie jest w obu depeszach zdefiniowana tak samo:
   (krok 30 m) są w sekcji 333 (`8NsChshs`), ale nie w każdym terminie.
 - SYNOP obserwuje się ok. 10 min przed pełną godziną, METAR o pełnej i o wpół.
 
-W pasie podstawy przedziały SYNOP h są polami, warstwy METAR poziomymi kreskami
-(kolor = FEW/SCT/BKN/OVC), warstwy z sekcji 333 rombami (kolor = rodzaj,
-wielkość ~ okty), a NSC/CAVOK grubym odcinkiem na granicy 1500 m. Szare tło to
-mgła lub niebo niewidoczne (METAR VV, SYNOP N=9).
-
 ## Parametry wykresów – `plot_config.yaml`
 
 Wygląd wszystkich rysunków ustawia się w `plot_config.yaml`, bez zmian w kodzie:
@@ -222,10 +221,9 @@ Wygląd wszystkich rysunków ustawia się w `plot_config.yaml`, bez zmian w kodz
   i podpisy T/Td; `profile` (rozmiar, `zmax` w m, opisy osi, deficyt punktu rosy)
   oraz `skewt` (zakres ciśnienia i temperatury, nachylenie izoterm, linie
   pomocnicze, chorągiewki wiatru).
-- **`clouds`** – rozmiar i proporcje pasów (`height_ratios`), przesunięcie dolnej
-  osi czasu (`utc_offset_h`); `genus` (co ile godzin skróty, kolory), `cover`
-  (kolory N, Nh, METAR) i `base` (`ymax`, skala `sqrt`/`linear`, `yticks`, granica
-  raportowania METAR `metar_limit`, kolory warstw METAR i rodzajów SYNOP).
+- **`clouds`** – rozmiar, proporcje pasów (`height_ratios`) i marginesy, przesunięcie
+  dolnej osi czasu (`utc_offset_h`), tło mgły (`obscured`); `cover` (kolory N i Nh)
+  i `base` (`ymax`, skala `sqrt`/`linear`, `yticks`, kolory klas pokrycia, brak chmur).
 - **`pollution`** – rozmiar, opisy osi, zapas nad danymi na legendę (`headroom`),
   linie terminów sondaży i definicje grup. Każda grupa ma `title`, `unit`,
   `ymin` (liczba albo `auto`) i listę serii `{code, label, color}`; nową grupę

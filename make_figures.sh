@@ -20,5 +20,5 @@ mkdir -p "$OUT"
 # Zanieczyszczenia: kanapka PM / NOx / CO + SO2 ze wspólną osią czasu
 "$PY" scripts/plot_pollution.py "$DATA" --stack --out "$OUT"
 
-# Chmury – odkomentuj, gdy trafią do sprawozdania
-# "$PY" scripts/plot_clouds.py "$DATA" --out "$OUT"
+# Chmury: zachmurzenie i podstawa warstw z METAR i SYNOP
+"$PY" scripts/plot_clouds.py "$DATA" --out "$OUT"
