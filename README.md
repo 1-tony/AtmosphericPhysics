@@ -21,7 +21,7 @@ scripts/
   list_obs.py         wylistowanie wszystkich informacji z depesz
   plot_clouds.py      meteogram chmur: rodzaje, zachmurzenie i podstawa z METAR i SYNOP
   plot_sounding.py    profil T i Td w funkcji wysokości oraz diagram skew-T
-  plot_sounding_grid.py  siatka skew-T 2×4: dzień po dniu, 00 i 12 UTC w panelu
+  plot_sounding_grid.py  siatki 2×4 dzień po dniu (skew-T i T(z) nad gruntem), 00 i 12 UTC w panelu
   plot_pollution.py   szeregi czasowe zanieczyszczeń (PM, CO, SO2, NOx)
   plot_style.py       wspólny styl i wczytywanie plot_config.yaml
 plot_config.yaml      parametry wszystkich wykresów
@@ -127,15 +127,21 @@ stosunku zmieszania, wiatr w węzłach).
 Tytuł obu wykresów to miejsce i czas, np. „Wrocław, 6 listopada 2026, 00 UTC (01:00 CET)”;
 nazwa miejsca pochodzi z `config.yaml` danego katalogu.
 
-Siatka do sprawozdania – osiem dni, w każdym panelu sondaż 00 UTC (linia ciągła)
-i 12 UTC (przerywana), do 100 hPa, bez legendy i wiatru (opis linii w podpisie rysunku):
+Siatki do sprawozdania – osiem dni, w każdym panelu oba sondaże dnia, bez legendy
+i wiatru (opis linii w podpisie rysunku). Noc (00 UTC): T bordowa, Td granatowa;
+dzień (12 UTC): T czerwona, Td cyjan.
+
+- `figures/sondaze_skewT.pdf` – diagram skew-T do `p_top`,
+- `figures/sondaze_profil.pdf` – T i Td w funkcji wysokości nad gruntem do 3000 m
+  (grunt = pierwszy poziom sondażu).
 
 ```bash
 $PY scripts/plot_sounding_grid.py wroclaw/data --out report/img
 ```
 
-Parametry w `plot_config.yaml`, sekcja `sounding.grid` (układ, rozmiar, zakres
-temperatury, style linii terminów, marginesy).
+`--kind skewT` albo `--kind height` – tylko jedna siatka. Parametry w `plot_config.yaml`,
+sekcja `sounding.grid` (układ, rozmiar, zakres temperatury, kolory terminów, grubość
+linii, marginesy) i `sounding.grid.height` (`zmax`, zakres temperatury).
 
 ### Wszystkie rysunki do sprawozdania
 

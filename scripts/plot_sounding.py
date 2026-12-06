@@ -189,13 +189,13 @@ def skewt_background(ax, c, mr_labels=True):
     return sx, legend_extra
 
 
-def skewt_profile(ax, df, sx, cfg, c, **kw):
-    """T i Td w zakresie ciśnień diagramu; kw – np. ls, lw."""
+def skewt_profile(ax, df, sx, cfg, c, colors=None, **kw):
+    """T i Td w zakresie ciśnień diagramu; colors – {T, Td} zamiast cfg["colors"], kw – np. lw."""
     d = df[(df["p"] >= float(c["p_top"])) & (df["p"] <= float(c["p_bottom"]))]
+    colors = colors or cfg["colors"]
     style = {"lw": 1.5, "zorder": 5, **kw}
-    ax.plot(sx(d["T"], d["p"]), d["p"], color=cfg["colors"]["T"], label=cfg["labels"]["T"], **style)
-    ax.plot(sx(d["Td"], d["p"]), d["p"], color=cfg["colors"]["Td"], label=cfg["labels"]["Td"],
-            **style)
+    ax.plot(sx(d["T"], d["p"]), d["p"], color=colors["T"], label=cfg["labels"]["T"], **style)
+    ax.plot(sx(d["Td"], d["p"]), d["p"], color=colors["Td"], label=cfg["labels"]["Td"], **style)
     return d
 
 

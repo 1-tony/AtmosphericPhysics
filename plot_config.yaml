@@ -56,27 +56,39 @@ sounding:
                      label: "stosunek zmieszania [g/kg]", label_size: 8}
     barbs:          {show: true, step_hPa: 50, length: 5, label: "wiatr\n[kt]"}
 
-  grid:                     # plot_sounding_grid.py – skew-T dzień po dniu, 00 i 12 UTC w panelu
+  grid:                     # plot_sounding_grid.py – dzień po dniu, 00 i 12 UTC w panelu
     name:      sondaze_skewT
-    size_cm:   [16, 22]     # pełna kolumna A4 pionowo
-    shape:     [4, 2]       # wiersze, kolumny (kolejne dni wierszami)
+    size_cm:   [16, 14]     # szerokość kolumny A4
+    shape:     [2, 4]       # wiersze, kolumny (kolejne dni wierszami)
     wspace:    0.04
     hspace:    0.04
     # klucze jak w skewt nadpisują skewt tylko w siatce
-    p_top:     100
+    p_top:     400
     t_min:     -30
     t_max:     30
+    t_step:    20           # co ile °C etykiety osi x
     isobars:   {step: 100, color: "0.85"}
     pressure_ticks: [1000, 850, 700, 500, 400, 300, 200, 150]   # bez 100 – nie zachodzi na 1000 panelu wyżej
     mixing_ratio_labels: false
-    linestyles: {"00": "-", "12": "--"}   # termin → styl linii (bez legendy – opis w podpisie)
-    line_width: 1.1
+    colors:                               # termin → kolory T/Td (bez legendy – opis w podpisie)
+      "00": {T: "#7a0019", Td: "#0b2263"} # noc: bordowy / granatowy
+      "12": {T: "#ff1f1f", Td: "#00b8d9"} # dzień: ostry czerwony / cyjan
+    line_width: 0.9
     day_label: "{day} {month}"            # np. 3 XI
     label_xy:  [0.96, 0.97]               # położenie etykiety dnia (ułamek osi)
     label_size: 10
-    margins:   {left: 0.1, right: 0.99, top: 0.99, bottom: 0.055}   # ułamki rysunku
-    xlabel_y:  0.01
+    margins:   {left: 0.1, right: 0.99, top: 0.99, bottom: 0.085}   # ułamki rysunku
+    xlabel_y:  0.005
     ylabel_x:  0.01
+
+    height:                 # wersja T(z) – ten sam układ, kolory i marginesy co wyżej
+      name:      sondaze_profil
+      zmax:      3000       # m nad gruntem (grunt = pierwszy poziom sondażu)
+      t_range:   auto       # [min, max] w °C albo auto (wspólny dla wszystkich paneli)
+      t_step:    10         # co ile °C etykiety osi x
+      zero_line: true
+      xlabel:    "temperatura [°C]"
+      ylabel:    "wysokość nad gruntem [m]"
 
 
 pollution:

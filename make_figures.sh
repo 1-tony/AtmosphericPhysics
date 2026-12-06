@@ -14,7 +14,7 @@ DATA=${1:-wroclaw/data}
 OUT=${OUT:-report/img}
 mkdir -p "$OUT"
 
-# Sondaże: skew-T 2×4, dzień po dniu, 00 i 12 UTC w panelu, do 100 hPa
+# Sondaże dzień po dniu, 00 i 12 UTC w panelu: skew-T i T(z) do 3000 m nad gruntem
 "$PY" scripts/plot_sounding_grid.py "$DATA" --out "$OUT"
 
 # Zanieczyszczenia i chmury – odkomentuj, gdy trafią do sprawozdania
