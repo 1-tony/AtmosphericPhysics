@@ -33,6 +33,7 @@ def apply_style(s):
         "font.size": s["font_size"],
         "axes.titlesize": s["title_size"],
         "axes.labelsize": s["label_size"],
+        "figure.labelsize": s["label_size"],    # supxlabel/supylabel (domyślnie „large”)
         "xtick.labelsize": s["tick_size"],
         "ytick.labelsize": s["tick_size"],
         "legend.fontsize": s["legend_size"],
