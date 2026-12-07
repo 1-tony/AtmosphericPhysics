@@ -69,7 +69,7 @@ def draw_height(ax, files, cfg, g, h):
         ax.axvline(0, color="0.35", lw=0.7, ls="--", zorder=1)
     ax.set_ylim(0, h["zmax"])
     ax.grid(True, which="major")
-    ax.minorticks_off()
+    # ax.minorticks_off()
     ax.tick_params(which="both", top=False, right=False)
     return min(lo), max(hi)
 
