@@ -2,11 +2,11 @@
 # Własną kopię połóż jako plot_config.yaml w katalogu, z którego uruchamiasz sondaz
 # (ma pierwszeństwo przed tym plikiem), albo podaj --plot-config.
 # Rozmiary w cm i czcionki w pt odpowiadają rzeczywistej wielkości w raporcie A4 –
-# wstawiaj rysunki w skali 1:1: \includegraphics{…} bez width=.
+# wstawiaj rysunki w skali 1:1, bez skalowania.
 # Szerokość ≤ 1 w size_cm to ułamek szerokości tekstu (text_width_cm), np. [1, 10].
 
 style:
-  text_width_cm: 17         # \textwidth raportu: A4 210 mm − marginesy 2 × 20 mm
+  text_width_cm: 17         # szerokość tekstu raportu: A4 210 mm − marginesy 2 × 20 mm
   # tekst rysunków składa pdflatex z tą preambułą (czcionka jak w raporcie);
   # auto – tylko gdy pdflatex jest zainstalowany, inaczej czcionki matplotlib (font_serif)
   latex:        auto        # auto / true / false

@@ -66,7 +66,7 @@ wroclaw/
   config.yaml           konfiguracja miejsca, okresu i stacji
   data/                 pobrane dane (poza repozytorium)
   figures/              rysunki PDF (poza repozytorium)
-report/                 sprawozdanie L1 (LaTeX)
+report/                 sprawozdanie L1 (PDF) i jego rysunki w report/img
 ```
 
 ## Konfiguracja
@@ -243,7 +243,7 @@ albo podaj `--plot-config <plik>`.
 
 - **`style`** – czcionka, rozmiary pisma [pt], grubość linii, format zapisu (`pdf`).
   Rozmiary rysunków (`size_cm`) i czcionek odpowiadają rzeczywistej wielkości
-  w raporcie A4, więc rysunki wstawia się w skali 1:1 (`\includegraphics{…}` bez `width=`).
+  w raporcie A4, więc rysunki wstawia się w skali 1:1, bez skalowania.
   Szerokość ≤ 1 w `size_cm` to ułamek `text_width_cm` (szerokość tekstu raportu, 17 cm).
   `latex: auto` – gdy jest `pdflatex`, tekst rysunków składa LaTeX z `latex_preamble`
   (backend pgf, ta sama czcionka co w raporcie – Latin Modern); bez niego czcionki
