@@ -2,9 +2,9 @@
 albo jedna kanapka z pasów ze wspólną osią czasu (--stack).
 
 Użycie:
-    python scripts/plot_pollution.py wroclaw/data
-    python scripts/plot_pollution.py wroclaw/data --groups PM SO2
-    python scripts/plot_pollution.py wroclaw/data --stack --out report/img
+    sondaz pollution wroclaw/data
+    sondaz pollution wroclaw/data --groups PM SO2
+    sondaz pollution wroclaw/data --stack --out report/img
 
 Grupy, serie, kolory, jednostki i dolną granicę osi y (`ymin`: liczba albo auto)
 ustawia się w plot_config.yaml, sekcja pollution. Czas na osi: CET (GMT+1),
@@ -18,7 +18,7 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from plot_style import RZYMSKIE, figsize, load_plot_config
+from .plot_style import RZYMSKIE, figsize, load_plot_config
 
 
 def load_series(data_dir, code):
@@ -129,7 +129,7 @@ def plot_stack(data_dir, cfg):
     return fig
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("data_dir", help="katalog data/ z podkatalogami pollution/ i sounding/")
     ap.add_argument("--plot-config", help="plik parametrów wykresów (domyślnie plot_config.yaml)")
@@ -139,7 +139,7 @@ def main():
                     help="tylko kanapka z pasów (pollution.stack w plot_config.yaml)")
     ap.add_argument("--no-soundings", action="store_true", help="bez linii terminów sondaży")
     ap.add_argument("--show", action="store_true")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     pcfg = load_plot_config(a.plot_config)
     cfg, ext = pcfg["pollution"], pcfg["style"]["format"]

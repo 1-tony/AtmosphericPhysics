@@ -1,8 +1,8 @@
 """Wylistowanie informacji z pobranych depesz METAR i SYNOP.
 
 Użycie:
-    python scripts/list_obs.py wroclaw/data
-    python scripts/list_obs.py wroclaw/data --only synop --example "2026-11-05 06:00"
+    sondaz list wroclaw/data
+    sondaz list wroclaw/data --only synop --example "2026-11-05 06:00"
 
 Dla każdej zmiennej: opis, jednostka, liczba depesz z tą informacją oraz zakres
 wartości (liczby) albo najczęstsze wartości (tekst). Na końcu jedna przykładowa
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from decode_obs import METAR_COLUMNS, SYNOP_COLUMNS
+from .decode_obs import METAR_COLUMNS, SYNOP_COLUMNS
 
 SOURCES = {"metar": METAR_COLUMNS, "synop": SYNOP_COLUMNS}
 SKIP = {"stacja", "czas_utc", "raw"}
@@ -66,12 +66,12 @@ def list_source(kind, data_dir, example=None):
                 print(f"  {desc:55} {row[c]} {unit}")
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("data_dir")
     ap.add_argument("--only", choices=list(SOURCES))
     ap.add_argument("--example", help="czas przykładowej depeszy, np. '2026-11-05 06:00'")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     for kind in [a.only] if a.only else SOURCES:
         list_source(kind, a.data_dir, a.example)
 

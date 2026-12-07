@@ -1,0 +1,43 @@
+# Próbka do `sondaz demo`: Wrocław, 6–7 XI 2026 (mgły, inwersje, epizod NOx).
+
+place:
+  type:     city
+  name:     "Wrocław"
+
+date:
+  start:    "2026-11-06T00:00:00"
+  end:      "2026-11-08T00:00:00"
+  timezone: local               # local = Europe/Warsaw, albo np. UTC
+
+
+download:
+  cooldown:                     # s – przerwa między zapytaniami i przy ponawianiu
+    wyoming: 5                  # bywa „too busy”; przy 5 s pobrało się 16 sondaży
+    gios:    5                  # szybkie API, bez odmów przy tej liczbie zapytań
+    ogimet:  20                 # ma limit zapytań; 1 zapytanie na 30 dni, więc 20 s nic nie kosztuje
+
+
+sounding:
+  backend:  Wyoming
+  # https://weather.uwyo.edu/upperair/sounding.shtml
+  station_number: 12425
+  source:   BUFR                # BUFR / TEMP / UNKNOWN (serwer wybiera sam)
+  soundings: [0, 12]            # godziny UTC, albo all = 00/06/12/18
+
+pollution:
+  backend:  gios
+  # https://powietrze.gios.gov.pl/pjp/archive/station_details/117#
+  # Wrocław , ul. Wyb. J.Conrada-Korzeniowskiego 18
+  station_number: 117
+  data: all                     # all albo lista kodów, np. [PM10, PM2.5, NO2]
+  measurement:  all             # manual / automatic / all
+
+metar:
+  backend:  ogimet
+  # https://www.ogimet.com/metars.phtml.en
+  icao:     EPWR                # lotnisko Wrocław-Strachowice
+
+synop:
+  backend:  ogimet
+  # https://www.ogimet.com/synops.phtml.en
+  station_number: 12424         # Wrocław-Strachowice (stacja synoptyczna IMGW)

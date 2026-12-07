@@ -1,8 +1,11 @@
 */data
 */figures
+sondaz-demo/
+__pycache__/
+.venv/
+*.egg-info/
 report/**
 !report/**/
 !report/**/*.tex
 !report/**/*.pdf
 !report/**/*.bib
-__pycache__/

@@ -1,50 +1,77 @@
-# L1 – sondaż aerologiczny i jakość powietrza
+# sondaz – sondaż aerologiczny, jakość powietrza i chmury
 
 Zestawienie pionowych profili atmosfery z sondaży aerologicznych ze stężeniami
-zanieczyszczeń przy powierzchni i obserwacjami meteorologicznymi. Dane pochodzą z trzech źródeł:
+zanieczyszczeń przy powierzchni i obserwacjami meteorologicznymi – pobieranie danych
+i rysunki gotowe do raportu A4. Dane pochodzą z trzech źródeł:
 
 - **University of Wyoming** – sondaże (profile *T*, *T*<sub>d</sub>, wiatru),
   [weather.uwyo.edu/upperair](https://weather.uwyo.edu/upperair/sounding.shtml)
-- **GIOŚ** – pomiary jakości powietrza ze stacji monitoringu,
+- **GIOŚ** – pomiary jakości powietrza ze stacji monitoringu w Polsce,
   [powietrze.gios.gov.pl](https://powietrze.gios.gov.pl/pjp/archive)
 - **ogimet** – depesze METAR (lotnisko) i SYNOP (stacja synoptyczna),
   [ogimet.com](https://www.ogimet.com)
 
-Każde miejsce ma własny katalog z plikiem `config.yaml`; obecnie jest to `wroclaw/`.
+## Szybki start
+
+Potrzebny jest tylko [uv](https://docs.astral.sh/uv/) – sam zainstaluje Pythona
+i pakiety przy pierwszym uruchomieniu.
+
+```bash
+uv run sondaz demo
+```
+
+Rysuje wszystkie wykresy z dołączonej próbki (Wrocław, 6–7 XI 2026) do
+`sondaz-demo/figures/`, bez internetu. Własne miejsce i okres:
+
+```bash
+uv run sondaz init krakow --name Kraków --start 2026-11-01 --end 2026-11-09 --sounding 12566 --synop 12566 --metar EPKK --gios 400
+```
+
+```bash
+uv run sondaz fetch krakow/config.yaml
+```
+
+```bash
+uv run sondaz figures krakow
+```
+
+Numery stacji w przykładzie są poglądowe – sprawdź je na stronach źródeł
+(sekcja [Konfiguracja](#konfiguracja)). Bez `--synop`, `--metar` czy `--gios`
+dane z tego źródła są pomijane. `uv run sondaz` wypisuje wszystkie polecenia,
+`uv run sondaz <polecenie> -h` – ich opcje.
+
+Bez uv: `pip install .` w katalogu repozytorium, potem `sondaz …` bez `uv run`.
+
+Gdy jest zainstalowany LaTeX (`pdflatex`), tekst rysunków składa się czcionką
+raportu (Latin Modern); bez niego wykresy powstają zwykłymi czcionkami matplotlib.
 
 ## Struktura
 
 ```
-scripts/
-  fetch_data.py       pobieranie sondaży, pomiarów i depesz wg configu
-  decode_obs.py       dekodowanie depesz METAR i SYNOP (FM-12) z polskimi opisami
-  list_obs.py         wylistowanie wszystkich informacji z depesz
-  plot_clouds.py      meteogram chmur: zachmurzenie i podstawa warstw z METAR i SYNOP
-  plot_sounding.py    profil T i Td w funkcji wysokości oraz diagram skew-T
-  plot_sounding_grid.py  siatki 2×4 dzień po dniu (skew-T i T(z) nad gruntem), 00 i 12 UTC w panelu
-  plot_pollution.py   szeregi czasowe zanieczyszczeń (PM, CO, SO2, NOx)
-  plot_style.py       wspólny styl i wczytywanie plot_config.yaml
-plot_config.yaml      parametry wszystkich wykresów
-make_figures.sh       wszystkie rysunki do sprawozdania → report/img
+src/sondaz/
+  cli.py                polecenie `sondaz` i jego podpolecenia
+  fetch_data.py         sondaz fetch – sondaże, pomiary i depesze wg configu
+  decode_obs.py         dekodowanie depesz METAR i SYNOP (FM-12) z polskimi opisami
+  list_obs.py           sondaz list – wszystkie informacje z depesz
+  plot_sounding.py      sondaz sounding – profil T(z) i skew-T pojedynczych sondaży
+  plot_sounding_grid.py sondaz grid – siatki dzień po dniu (skew-T i T(z) nad gruntem)
+  plot_pollution.py     sondaz pollution – szeregi czasowe zanieczyszczeń
+  plot_clouds.py        sondaz clouds – meteogram chmur z METAR i SYNOP
+  plot_style.py         wspólny styl i wczytywanie plot_config.yaml
+  plot_config.yaml      domyślne parametry wszystkich wykresów
+  config_template.yaml  szablon config.yaml dla sondaz init
+  demo/                 próbka danych dla sondaz demo
+make_figures.sh         rysunki sprawozdania L1 → report/img
 wroclaw/
-  config.yaml         konfiguracja miejsca, okresu i stacji
-  data/               pobrane dane (poza repozytorium)
-  figures/            rysunki PDF (poza repozytorium)
-```
-
-## Wymagania
-
-Python ≥ 3.9 z pakietami `numpy`, `pandas`, `matplotlib`, `requests`, `pyyaml`.
-Wszystkie są w Anacondzie; systemowy `python3` ich nie ma, dlatego w przykładach
-pojawia się pełna ścieżka:
-
-```bash
-PY=/Users/leecher/anaconda3/bin/python
+  config.yaml           konfiguracja miejsca, okresu i stacji
+  data/                 pobrane dane (poza repozytorium)
+  figures/              rysunki PDF (poza repozytorium)
+report/                 sprawozdanie L1 (LaTeX)
 ```
 
 ## Konfiguracja
 
-`wroclaw/config.yaml`:
+`<miejsce>/config.yaml` (tworzy go `sondaz init`, przykład: `wroclaw/config.yaml`):
 
 | klucz | znaczenie |
 |---|---|
@@ -65,7 +92,7 @@ PY=/Users/leecher/anaconda3/bin/python
 ### 1. Pobieranie danych
 
 ```bash
-$PY scripts/fetch_data.py wroclaw/config.yaml
+uv run sondaz fetch wroclaw/config.yaml
 ```
 
 - `--only metar synop` – tylko wybrane źródła (`sounding`, `pollution`, `metar`, `synop`)
@@ -92,7 +119,7 @@ Wynik w `wroclaw/data/`:
 ### Depesze METAR i SYNOP
 
 ```bash
-$PY scripts/list_obs.py wroclaw/data
+uv run sondaz list wroclaw/data
 ```
 
 Dla każdej zmiennej wypisuje opis, jednostkę, liczbę depesz z tą informacją
@@ -111,7 +138,7 @@ i zakres wartości, a na końcu jedną depeszę rozkodowaną pole po polu
 ### 2. Sondaż: profil i skew-T
 
 ```bash
-$PY scripts/plot_sounding.py wroclaw/data/sounding/12425_20261106_00Z.csv
+uv run sondaz sounding wroclaw/data/sounding/12425_20261106_00Z.csv
 ```
 
 Można podać kilka plików naraz, np. `wroclaw/data/sounding/*_00Z.csv`.
@@ -127,7 +154,7 @@ stosunku zmieszania, wiatr w węzłach).
 Tytuł obu wykresów to miejsce i czas, np. „Wrocław, 6 listopada 2026, 00 UTC (01:00 CET)”;
 nazwa miejsca pochodzi z `config.yaml` danego katalogu.
 
-Siatki do sprawozdania – osiem dni, w każdym panelu oba sondaże dnia, bez legendy
+Siatki do sprawozdania – dzień po dniu (do 4 kolumn, 8 dni → 2×4), w każdym panelu oba sondaże dnia, bez legendy
 i wiatru (opis linii w podpisie rysunku). Noc (00 UTC): T bordowa, Td granatowa;
 dzień (12 UTC): T czerwona, Td cyjan.
 
@@ -136,26 +163,26 @@ dzień (12 UTC): T czerwona, Td cyjan.
   (grunt = pierwszy poziom sondażu).
 
 ```bash
-$PY scripts/plot_sounding_grid.py wroclaw/data --out report/img
+uv run sondaz grid wroclaw/data --out report/img
 ```
 
 `--kind skewT` albo `--kind height` – tylko jedna siatka. Parametry w `plot_config.yaml`,
 sekcja `sounding.grid` (układ, rozmiar, zakres temperatury, kolory terminów, grubość
 linii, marginesy) i `sounding.grid.height` (`zmax`, zakres temperatury).
 
-### Wszystkie rysunki do sprawozdania
+### Wszystkie rysunki naraz
 
 ```bash
-./make_figures.sh
+uv run sondaz figures wroclaw --out report/img
 ```
 
-Zapisuje PDF-y do `report/img/`. Interpreter, katalog danych i wyjścia można
-zmienić: `PY=python3 OUT=inny/katalog ./make_figures.sh inne/data`.
+Siatki sondaży, kanapka zanieczyszczeń i meteogram chmur; bez `--out` – do
+`wroclaw/figures/`. `./make_figures.sh` to skrót tego polecenia dla sprawozdania.
 
 ### 3. Zanieczyszczenia
 
 ```bash
-$PY scripts/plot_pollution.py wroclaw/data
+uv run sondaz pollution wroclaw/data
 ```
 
 Osobne, poziome wykresy `figures/zanieczyszczenia_<grupa>.pdf` dla grup
@@ -167,7 +194,7 @@ NOx, a na dole CO (lewa oś) i SO2 (prawa oś), opisy osi w kolorze serii. Ukła
 w `pollution.stack.panels`:
 
 ```bash
-$PY scripts/plot_pollution.py wroclaw/data --stack --out report/img
+uv run sondaz pollution wroclaw/data --stack --out report/img
 ```
 
 - `--groups PM NOx` – tylko wybrane grupy
@@ -177,11 +204,11 @@ $PY scripts/plot_pollution.py wroclaw/data --stack --out report/img
 ### 4. Chmury – METAR i SYNOP
 
 ```bash
-$PY scripts/plot_clouds.py wroclaw/data
+uv run sondaz clouds wroclaw/data
 ```
 
 Tworzy `figures/chmury.pdf` – meteogram na szerokość tekstu raportu z dwoma pasami
-na wspólnej osi czasu (dolna oś GMT+1, górna UTC jak w depeszach):
+na wspólnej osi czasu (dolna oś – czas lokalny wg `date.timezone`, górna UTC jak w depeszach):
 
 1. **zachmurzenie** w oktach: ogólne (SYNOP N) i chmur niskich (SYNOP Nh);
 2. **podstawa warstw** do 1500 m na osi pierwiastkowej (czytelne i mgły, i chmury
@@ -209,20 +236,24 @@ Podstawa chmur nie jest w obu depeszach zdefiniowana tak samo:
 
 ## Parametry wykresów – `plot_config.yaml`
 
-Wygląd wszystkich rysunków ustawia się w `plot_config.yaml`, bez zmian w kodzie:
+Wygląd wszystkich rysunków ustawia się w `plot_config.yaml`, bez zmian w kodzie.
+Domyślny jest w `src/sondaz/plot_config.yaml`; własną kopię połóż jako
+`plot_config.yaml` w katalogu, z którego uruchamiasz `sondaz` (ma pierwszeństwo),
+albo podaj `--plot-config <plik>`.
 
 - **`style`** – czcionka, rozmiary pisma [pt], grubość linii, format zapisu (`pdf`).
   Rozmiary rysunków (`size_cm`) i czcionek odpowiadają rzeczywistej wielkości
   w raporcie A4, więc rysunki wstawia się w skali 1:1 (`\includegraphics{…}` bez `width=`).
   Szerokość ≤ 1 w `size_cm` to ułamek `text_width_cm` (szerokość tekstu raportu, 17 cm).
-  Gdy jest `latex_preamble`, tekst rysunków składa pdflatex (backend pgf) – ta sama
-  czcionka co w raporcie (Latin Modern); wymaga TeX Live.
+  `latex: auto` – gdy jest `pdflatex`, tekst rysunków składa LaTeX z `latex_preamble`
+  (backend pgf, ta sama czcionka co w raporcie – Latin Modern); bez niego czcionki
+  matplotlib (`font_serif`). `true` / `false` wymusza wybór.
 - **`sounding`** – szablon tytułu (`{place}`, `{date}`, `{utc}`, `{local}`), kolory
   i podpisy T/Td; `profile` (rozmiar, `zmax` w m, opisy osi, deficyt punktu rosy)
   oraz `skewt` (zakres ciśnienia i temperatury, nachylenie izoterm, linie
   pomocnicze, chorągiewki wiatru).
-- **`clouds`** – rozmiar, proporcje pasów (`height_ratios`) i marginesy, przesunięcie
-  dolnej osi czasu (`utc_offset_h`), tło mgły (`obscured`); `cover` (kolory N i Nh)
+- **`clouds`** – rozmiar, proporcje pasów (`height_ratios`) i marginesy, opis dolnej
+  osi czasu (`{offset}` – przesunięcie strefy miejsca), tło mgły (`obscured`); `cover` (kolory N i Nh)
   i `base` (`ymax`, skala `sqrt`/`linear`, `yticks`, kolory klas pokrycia, brak chmur).
 - **`pollution`** – rozmiar, opisy osi, zapas nad danymi na legendę (`headroom`),
   linie terminów sondaży i definicje grup. Każda grupa ma `title`, `unit`,

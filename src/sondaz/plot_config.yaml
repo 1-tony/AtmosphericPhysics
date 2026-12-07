@@ -1,4 +1,6 @@
-# Parametry wykresów – wspólne dla plot_sounding.py, plot_pollution.py i plot_clouds.py.
+# Parametry wykresów – wspólne dla wszystkich poleceń `sondaz`.
+# Własną kopię połóż jako plot_config.yaml w katalogu, z którego uruchamiasz sondaz
+# (ma pierwszeństwo przed tym plikiem), albo podaj --plot-config.
 # Rozmiary w cm i czcionki w pt odpowiadają rzeczywistej wielkości w raporcie A4 –
 # wstawiaj rysunki w skali 1:1: \includegraphics{…} bez width=.
 # Szerokość ≤ 1 w size_cm to ułamek szerokości tekstu (text_width_cm), np. [1, 10].
@@ -6,7 +8,8 @@
 style:
   text_width_cm: 17         # \textwidth raportu: A4 210 mm − marginesy 2 × 20 mm
   # tekst rysunków składa pdflatex z tą preambułą (czcionka jak w raporcie);
-  # usuń klucz, żeby wrócić do czcionek matplotlib (font_serif)
+  # auto – tylko gdy pdflatex jest zainstalowany, inaczej czcionki matplotlib (font_serif)
+  latex:        auto        # auto / true / false
   latex_preamble: "\\usepackage[T1]{fontenc}\\usepackage{lmodern}\\usepackage{textcomp}"
   font_family:  serif
   font_serif:   [STIX Two Text, STIXGeneral, DejaVu Serif]
@@ -63,7 +66,7 @@ sounding:
   grid:                     # plot_sounding_grid.py – dzień po dniu, 00 i 12 UTC w panelu
     name:      sondaze_skewT
     size_cm:   [1, 11]      # pełna szerokość tekstu raportu
-    shape:     [2, 4]       # wiersze, kolumny (kolejne dni wierszami)
+    shape:     auto         # [wiersze, kolumny] albo auto – do 4 kolumn (8 dni → 2×4)
     wspace:    0.04
     hspace:    0.04
     # klucze jak w skewt nadpisują skewt tylko w siatce
@@ -153,8 +156,7 @@ clouds:
   hspace:    0.12
   margins:   {left: 0.08, right: 0.975, top: 0.9, bottom: 0.24}   # ułamki rysunku; dół – legenda
   legend_ncol: 3
-  xlabel:    "czas GMT+1 {year}"
-  utc_offset_h: 1             # dolna oś: UTC + 1 h (jak w stężeniach); górna oś zawsze UTC
+  xlabel:    "czas GMT{offset:+g} {year}"   # dolna oś: czas lokalny (date.timezone z config.yaml miejsca)
   obscured:  {color: "0.88", label: "niebo niewidoczne / mgła"}   # tło w obu pasach
 
   cover:

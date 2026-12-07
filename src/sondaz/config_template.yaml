@@ -1,0 +1,38 @@
+place:
+  type:     city
+  name:     "{name}"
+
+date:
+  start:    "{start}T00:00:00"
+  end:      "{end}T00:00:00"
+  timezone: {timezone}               # local = Europe/Warsaw, albo np. UTC
+
+download:
+  cooldown:                     # s – przerwa między zapytaniami i przy ponawianiu
+    wyoming: 5                  # bywa „too busy”, skrypt wtedy ponawia
+    gios:    5
+    ogimet:  20                 # ma limit zapytań; 1 zapytanie na 30 dni
+
+sounding:
+  backend:  Wyoming
+  # https://weather.uwyo.edu/upperair/sounding.shtml – numer WMO stacji
+  station_number: {sounding}
+  source:   BUFR                # BUFR / TEMP / UNKNOWN (serwer wybiera sam)
+  soundings: [0, 12]            # godziny UTC, albo all = 00/06/12/18
+
+pollution:
+  backend:  gios
+  # https://powietrze.gios.gov.pl/pjp/archive – identyfikator stacji
+  station_number: {gios}
+  data: all                     # all albo lista kodów, np. [PM10, PM2.5, NO2]
+  measurement:  all             # manual / automatic / all
+
+metar:
+  backend:  ogimet
+  # https://www.ogimet.com/metars.phtml.en
+  icao:     {metar}
+
+synop:
+  backend:  ogimet
+  # https://www.ogimet.com/synops.phtml.en
+  station_number: {synop}

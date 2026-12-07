@@ -1,9 +1,9 @@
 """Wykresy sondażu: profil T i Td w funkcji wysokości oraz diagram skew-T.
 
 Użycie:
-    python scripts/plot_sounding.py wroclaw/data/sounding/12425_20261106_00Z.csv
-    python scripts/plot_sounding.py wroclaw/data/sounding/*_00Z.csv --zmax 5000
-    python scripts/plot_sounding.py <plik.csv> --plot-config plot_config.yaml --out wroclaw/figures
+    sondaz sounding wroclaw/data/sounding/12425_20261106_00Z.csv
+    sondaz sounding wroclaw/data/sounding/*_00Z.csv --zmax 5000
+    sondaz sounding <plik.csv> --plot-config plot_config.yaml --out wroclaw/figures
 
 Wszystkie parametry wyglądu są w plot_config.yaml (sekcje style i sounding).
 Czysty matplotlib (bez MetPy). Skew-T: oś y = log p, izotermy pochylone
@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 
-from plot_style import MIESIACE, figsize, load_plot_config, place_name
+from .plot_style import MIESIACE, figsize, load_plot_config, place_name
 
 # ----------------------------------------------------------- stałe fizyczne ---
 RD, CP, LV, EPS = 287.04, 1005.7, 2.501e6, 0.622
@@ -239,7 +239,7 @@ def plot_skewt(df, meta, cfg, ax=None):
     return fig, ax
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("csv", nargs="+", help="plik(i) CSV sondażu z fetch_data.py")
     ap.add_argument("--plot-config", help="plik parametrów wykresów (domyślnie plot_config.yaml)")
@@ -247,7 +247,7 @@ def main():
     ap.add_argument("--zmax", type=float, help="górna granica profilu T(z) [m], nadpisuje config")
     ap.add_argument("--only", choices=["profil", "skewT"], help="tylko jeden rodzaj wykresu")
     ap.add_argument("--show", action="store_true")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     pcfg = load_plot_config(a.plot_config)
     cfg, ext = pcfg["sounding"], pcfg["style"]["format"]

@@ -1,8 +1,8 @@
 """Meteogram chmur z depesz METAR i SYNOP – dwa pasy ze wspólną osią czasu.
 
 Użycie:
-    python scripts/plot_clouds.py wroclaw/data
-    python scripts/plot_clouds.py wroclaw/data --out report/img
+    sondaz clouds wroclaw/data
+    sondaz clouds wroclaw/data --out report/img
 
 Pasy (parametry w plot_config.yaml, sekcja clouds):
 1. Zachmurzenie [okty]: ogólne (SYNOP N) i chmur niskich (SYNOP Nh).
@@ -11,7 +11,7 @@ Pasy (parametry w plot_config.yaml, sekcja clouds):
    FEW 1–2, SCT 3–4, BKN 5–7, OVC 8 okt. Gruba kreska na górnej krawędzi – brak
    chmur poniżej 1500 m (NSC/CAVOK).
 W obu pasach tło: niebo niewidoczne / mgła (METAR VV albo SYNOP N=9).
-Górna oś czasu – UTC (jak w depeszach), dolna – UTC + utc_offset_h.
+Górna oś czasu – UTC (jak w depeszach), dolna – czas lokalny wg date.timezone miejsca.
 """
 
 import argparse
@@ -25,8 +25,8 @@ from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from decode_obs import metar_layers, synop_layers
-from plot_style import RZYMSKIE, figsize, load_plot_config
+from .decode_obs import metar_layers, synop_layers
+from .plot_style import RZYMSKIE, figsize, load_plot_config, utc_offset_h
 
 COVER_CLASS = {"FEW": 0, "SCT": 1, "BKN": 2, "OVC": 3}
 
@@ -103,8 +103,8 @@ def panel_base(ax, s, m, b, ymax):
 
 
 def plot_clouds(data_dir, cfg, ymax=None):
-    off = cfg.get("utc_offset_h", 0)
     m, s = load(data_dir, "metar"), load(data_dir, "synop")
+    off = utc_offset_h(Path(data_dir).parent, s["czas_utc"].min())
     m["t"], s["t"] = (x["czas_utc"] + pd.Timedelta(hours=off) for x in (m, s))
     ymax = ymax or cfg["base"]["ymax"]
 
@@ -132,7 +132,7 @@ def plot_clouds(data_dir, cfg, ymax=None):
         ax.tick_params(axis="x", which="both", top=False)
     axb.xaxis.set_major_formatter(plt.FuncFormatter(
         lambda x, _: (lambda d: f"{d.day} {RZYMSKIE[d.month - 1]}")(mdates.num2date(x))))
-    axb.set_xlabel(cfg["xlabel"].format(year=t0.year))
+    axb.set_xlabel(cfg["xlabel"].format(year=t0.year, offset=off))
 
     top = axc.secondary_xaxis("top", functions=(lambda x: x - off / 24, lambda x: x + off / 24))
     top.xaxis.set_major_locator(mdates.HourLocator(byhour=[0, 12]))
@@ -148,7 +148,7 @@ def plot_clouds(data_dir, cfg, ymax=None):
     return fig
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("data_dir", help="katalog data/ z podkatalogami metar/ i synop/")
     ap.add_argument("--plot-config", help="plik parametrów wykresów (domyślnie plot_config.yaml)")
@@ -156,7 +156,7 @@ def main():
     ap.add_argument("--ymax", type=float, help="górna granica osi podstawy [m], nadpisuje config")
     ap.add_argument("--name", default="chmury", help="nazwa pliku bez rozszerzenia")
     ap.add_argument("--show", action="store_true")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     pcfg = load_plot_config(a.plot_config)
     data = Path(a.data_dir)

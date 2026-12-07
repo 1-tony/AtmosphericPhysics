@@ -1,12 +1,15 @@
 """Wspólne rzeczy dla skryptów rysujących: wczytanie plot_config.yaml, styl, pomocnicze."""
 
+import shutil
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import matplotlib.backend_bases
 import matplotlib.pyplot as plt
 import yaml
 
-DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "plot_config.yaml"
+DEFAULT_CONFIG = Path(__file__).with_name("plot_config.yaml")   # domyślny, w pakiecie
 CM = 1 / 2.54
 MIESIACE = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
             "sierpnia", "września", "października", "listopada", "grudnia"]
@@ -14,7 +17,9 @@ RZYMSKIE = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "
 
 
 def load_plot_config(path=None):
-    cfg = yaml.safe_load(Path(path or DEFAULT_CONFIG).read_text())
+    """--plot-config, potem plot_config.yaml w bieżącym katalogu, potem domyślny z pakietu."""
+    local = Path("plot_config.yaml")
+    cfg = yaml.safe_load(Path(path or (local if local.exists() else DEFAULT_CONFIG)).read_text())
     apply_style(cfg["style"])
     return cfg
 
@@ -22,7 +27,9 @@ def load_plot_config(path=None):
 def apply_style(s):
     global TEXT_WIDTH_CM
     TEXT_WIDTH_CM = s["text_width_cm"]
-    if s.get("latex_preamble"):   # tekst składa pdflatex – czcionka i rozmiary jak w raporcie
+    latex = s.get("latex", "auto")   # auto – tylko gdy jest pdflatex
+    if latex is True or (latex == "auto" and shutil.which("pdflatex")):
+        # tekst składa pdflatex – czcionka i rozmiary jak w raporcie
         matplotlib.backend_bases.register_backend("pdf", "matplotlib.backends.backend_pgf")
         plt.rcParams.update({"pgf.texsystem": "pdflatex", "pgf.rcfonts": False,
                              "pgf.preamble": s["latex_preamble"]})
@@ -71,3 +78,11 @@ def place_name(place_dir):
     if p.exists():
         return yaml.safe_load(p.read_text())["place"]["name"]
     return Path(place_dir).name
+
+
+def utc_offset_h(place_dir, when=None):
+    """Przesunięcie czasu lokalnego względem UTC [h] wg date.timezone z config.yaml miejsca."""
+    p = Path(place_dir) / "config.yaml"
+    tz = yaml.safe_load(p.read_text()).get("date", {}).get("timezone", "UTC") if p.exists() else "UTC"
+    tz = ZoneInfo("Europe/Warsaw" if tz == "local" else tz)
+    return (when or datetime.now()).replace(tzinfo=tz).utcoffset().total_seconds() / 3600

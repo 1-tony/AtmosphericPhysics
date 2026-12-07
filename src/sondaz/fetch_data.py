@@ -2,8 +2,8 @@
 (ogimet) wg config.yaml.
 
 Użycie:
-    python scripts/fetch_data.py wroclaw/config.yaml [--force]
-    python scripts/fetch_data.py wroclaw/config.yaml --only metar synop
+    sondaz fetch wroclaw/config.yaml [--force]
+    sondaz fetch wroclaw/config.yaml --only metar synop
 
 Dane trafiają do <katalog configu>/data/. Istniejące pliki są pomijane
 (chyba że --force), więc przerwane pobieranie można po prostu wznowić.
@@ -31,7 +31,7 @@ OGIMET_URL = "https://www.ogimet.com/cgi-bin"
 SOURCES = ["sounding", "pollution", "metar", "synop"]
 
 session = requests.Session()
-session.headers["User-Agent"] = "L1-sondaz/1.0 (student project)"
+session.headers["User-Agent"] = "sondaz/0.1 (student project)"
 # s – przerwa między zapytaniami i przy ponawianiu, osobno dla każdego serwera;
 # nadpisywane przez download.cooldown z configu
 COOLDOWN = {"wyoming": 5, "gios": 5, "ogimet": 20}
@@ -192,7 +192,7 @@ def ogimet_fetch(endpoint, params, start, end, chunk_days=30):
 
 def fetch_reports(kind, cfg, start, end, out, force):
     """kind = metar | synop. Zapisuje <id>_raw.csv (wiersze z ogimet) i <id>.csv (zdekodowane)."""
-    import decode_obs as dec
+    from . import decode_obs as dec
 
     c = cfg[kind]
     sid = str(c["icao"] if kind == "metar" else c["station_number"])
@@ -217,12 +217,12 @@ def fetch_reports(kind, cfg, start, end, out, force):
     return {"id": sid, "n": len(df), "raw": raw_path.name, "file": csv_path.name}
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
     ap.add_argument("--force", action="store_true", help="pobierz ponownie istniejące pliki")
     ap.add_argument("--only", nargs="+", choices=SOURCES, help="tylko wybrane źródła")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     cfg_path = Path(a.config)
     cfg = yaml.safe_load(cfg_path.read_text())

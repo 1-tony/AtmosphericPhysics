@@ -4,8 +4,8 @@ Dwa rodzaje (--kind): skewT (diagram do p_top) i height (T, Td w funkcji
 wysokości nad gruntem do zmax).
 
 Użycie:
-    python scripts/plot_sounding_grid.py wroclaw/data
-    python scripts/plot_sounding_grid.py wroclaw/data --out report/img
+    sondaz grid wroclaw/data
+    sondaz grid wroclaw/data --out report/img
 
 Bez legendy i wiatru – opis linii należy do podpisu rysunku w raporcie
 (kolory T / Td osobno dla terminu 00 i 12 UTC). Panele mają wspólne osie, opisy tylko
@@ -20,8 +20,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from plot_sounding import load_sounding, skewt_background, skewt_profile
-from plot_style import RZYMSKIE, figsize, load_plot_config
+from .plot_sounding import load_sounding, skewt_background, skewt_profile
+from .plot_style import RZYMSKIE, figsize, load_plot_config
 
 
 def by_day(data_dir):
@@ -76,14 +76,19 @@ def draw_height(ax, files, cfg, g, h):
 
 def plot_grid(data_dir, cfg, kind="skewT"):
     g = cfg["grid"]
-    rows, cols = g["shape"]
-    days = list(by_day(data_dir).items())[: rows * cols]
+    days = list(by_day(data_dir).items())
+    if g["shape"] == "auto":
+        cols = min(len(days), 4)
+        rows = -(-len(days) // cols)
+    else:
+        rows, cols = g["shape"]
+    days = days[: rows * cols]
 
     fig, axes = plt.subplots(rows, cols, sharex=True, sharey=True,
                              figsize=figsize(g["size_cm"]),
                              gridspec_kw={"wspace": g.get("wspace", 0.05),
                                           "hspace": g.get("hspace", 0.05)})
-    axes = axes.ravel()
+    axes = np.atleast_1d(axes).ravel()
     if kind == "skewT":
         c = {**cfg["skewt"], **{k: v for k, v in g.items() if k in cfg["skewt"]}}
         for ax, (day, files) in zip(axes, days):
@@ -124,7 +129,7 @@ def plot_grid(data_dir, cfg, kind="skewT"):
     return fig
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("data_dir", help="katalog data/ z podkatalogiem sounding/")
     ap.add_argument("--plot-config", help="plik parametrów wykresów (domyślnie plot_config.yaml)")
@@ -132,7 +137,7 @@ def main():
     ap.add_argument("--kind", nargs="+", choices=["skewT", "height"], default=["skewT", "height"],
                     help="rodzaj siatki (domyślnie obie)")
     ap.add_argument("--show", action="store_true")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     pcfg = load_plot_config(a.plot_config)
     cfg = pcfg["sounding"]
