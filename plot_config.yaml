@@ -87,7 +87,7 @@ sounding:
 
     height:                 # wersja T(z) – ten sam układ, kolory i marginesy co wyżej
       name:      sondaze_profil
-      zmax:      3000       # m nad gruntem (grunt = pierwszy poziom sondażu)
+      zmax:      2000       # m nad gruntem (grunt = pierwszy poziom sondażu)
       # z_step:    250           # co ile °C etykiety osi x
       t_range:   auto       # [min, max] w °C albo auto (wspólny dla wszystkich paneli)
       t_step:    10         # co ile °C etykiety osi x
