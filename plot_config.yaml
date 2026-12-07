@@ -16,7 +16,7 @@ style:
   label_size:   11          # opisy osi
   tick_size:    10
   legend_size:  9.5
-  line_width:   1.3         # linie danych
+  line_width:   0.7         # linie danych
   axes_width:   0.8
   grid_color:   "0.85"
   grid_minor_color: "0.93"
@@ -67,7 +67,7 @@ sounding:
     wspace:    0.04
     hspace:    0.04
     # klucze jak w skewt nadpisują skewt tylko w siatce
-    p_top:     400
+    p_top:     300
     t_min:     -30
     t_max:     30
     t_step:    20           # co ile °C etykiety osi x
@@ -75,9 +75,9 @@ sounding:
     pressure_ticks: [1000, 850, 700, 500, 400, 300, 200, 150]   # bez 100 – nie zachodzi na 1000 panelu wyżej
     mixing_ratio_labels: false
     colors:                               # termin → kolory T/Td (bez legendy – opis w podpisie)
-      "00": {T: "#7a0019", Td: "#0b2263"} # noc: bordowy / granatowy
+      "00": {T: "#9a2239", Td: "#2b4293"} # noc: bordowy / granatowy
       "12": {T: "#ff1f1f", Td: "#00b8d9"} # dzień: ostry czerwony / cyjan
-    line_width: 0.9
+    line_width: 0.5
     day_label: "{day} {month}"            # np. 3 XI
     label_xy:  [0.25, 0.1]               # położenie etykiety dnia (ułamek osi)
     label_size: 11
@@ -88,6 +88,7 @@ sounding:
     height:                 # wersja T(z) – ten sam układ, kolory i marginesy co wyżej
       name:      sondaze_profil
       zmax:      3000       # m nad gruntem (grunt = pierwszy poziom sondażu)
+      # z_step:    250           # co ile °C etykiety osi x
       t_range:   auto       # [min, max] w °C albo auto (wspólny dla wszystkich paneli)
       t_step:    10         # co ile °C etykiety osi x
       zero_line: true

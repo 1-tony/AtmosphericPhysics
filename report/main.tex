@@ -1,7 +1,9 @@
 \documentclass[11pt]{article}
-\usepackage[polish]{babel}
+\usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{fontspec}
+\usepackage{lmodern}
+\usepackage[polish]{babel}
+% \usepackage{fontspec}
 % \usepackage[dvipsnames]{xcolor}
 
 
@@ -64,7 +66,7 @@ tikz        -   ryzowanie
 % }
 % \renewcommand{\theFancyVerbLine}{\noncopynumber{\arabic{FancyVerbLine}}}
 %% ======================================================
-\graphicspath{{/img}}    %wstawaiając cokolwiek wiemy że jest w Media
+\graphicspath{{img}}    %wstawaiając cokolwiek wiemy że jest w Media
 \addbibresource{them.bib}
 %% ======================================================
 \begin{document}
@@ -104,12 +106,58 @@ tikz        -   ryzowanie
 %% ======================================================
 %% ======================================================
 \section{Wstęp}
-Zbadano stratyfikację atmosfery w pierwszym tygodniu listopada roku 2026 (razem z niedzielą przed, 1.11.2026--8.11.2026) we Wrocławiu na podstawie danych sondaży pionowych i pomiarów ciągłych. 
+Zbadano stratyfikację atmosfery w pierwszym tygodniu listopada roku 2026 (razem z niedzielą przed, 1.11.2026--8.11.2026) we Wrocławiu na podstawie danych z sondaży balonami atmosferycznymi i pomiarów ciągłych jakości powietrza. 
 
-Dane pobrano ze strony Uniwersytetu Wyoming \cite{Wyoming}.
+Dane sondaży pionowych pobrano ze strony Uniwersytetu Wyoming \cite{Wyoming},  w której kod stacji pomiarowej we Wrocławiu to 12425, a adres to ul. Graniczna 201. 
+Dane jakości powietrza pobrano z bazy danych GIOŚ \cite{GIOS}. 
+Numer stacji to 117, lokalizacja to ul. Wyb. J.Conrada-Korzeniowskiego 18. O ile ten punkt znajduje się na północ od centrum, blisko Odry, to dane sondaży pochodzą z punktu wysuniętego ok. 20 km na wschód od centrum miasta. Uznajemy jednak, że reprezentują tę samą średnią sytuację w mieście i okolicach.
 
-% stratyfikacja termiczna atmosfery dl a 7 dni
-% 2x12h profile na jednym wykresie (jedna doba)
+\section{Profile pionowe}
+Dane, po  pewnym casie oczekiwania, pobrano ze źródła. Przedstawiono je na Rys. \ref{profile}.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1.0\linewidth]{sondaze_profil.pdf}
+    \caption{Profile pionowe atmosfery zarejstrowane pod Wrocławiem od 1 do 8 listopada, wykonywane 00:00 i 12:00 czasu UTC. Linie o ciemnych kolorach to temperatura i temp. punktu rosy sondażu o północy UTC, o kolorach jaskrawych to pomiar wykonany w południe UTC.}
+    \label{profile}
+\end{figure}
+
+\section{Zanieczyszczenia powietrza}
+Dane ze stacji pomiarowej na Conrada-Korzeniowskiego są rejestrowane co pół godziny, zebrano je na Rysunku \ref{zanieczyszczenia}. 
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1.0\linewidth]{zanieczyszczenia.pdf}
+    \caption{Pomiar ciągły zanieczyszczeń powietrza we Wrocławiu z pierwszego tygodnia listopada.}
+    \label{zanieczyszczenia}
+\end{figure}
+
+\section{Zachmurzenie}
+Dane z obu stacji przeanalizowana pod kątem zachmurzenia w oktach i wysokości podstawy chmur. W drugiej połowie tygodnia często pojawiała się mgła, co oznaczono na Rysunku \ref{chmury}.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1.0\linewidth]{chmury.pdf}
+    \caption{Stopień zachmurzenia w oktach  i wysokość postawy chmur z uwzględnieniem mgły, która uniemożliwiała obserwację.}
+    \label{chmury}
+\end{figure}
+
+\section{Opis atmosfery}
+\paragraph{1 listopada}, niedziela, był spokojnym dniem o relatywnie niskim zanieczysczeniu powietrza. W nocy atmosfera była względnie stabilna bądź stabilna  z subtelną inwersją przygruntową i inwersją wzniesioną na ok. 1600 m, warstwy były wilgotne aż do 2400 metrów. W ciągu dnia sytuacja się zieniła o tyle, że nastąpowała kondensacja na ok. 1100 m i powyżej warstwy były suche. 
+\paragraph{2 listopada}, poniedziałek, był ciekawszy, z pierwszą inwersją wzniesioną na 1300 m, warstwą wilgotnego powietrza o silnym zachmurzeniu i silną inwersją wzniesioną na 1800 metrach, po której warstwa była sucha i bezwzględnie stabilna.
+
+Nad ranem, w okolicach godziny szczytu, następił silny wzrost zanieczyszczeń NOx i CO, pochodzących prawdopodobnie od samochodów, co świadczy o pozostałościach przygruntowej warstwy inwersyjnej.
+\paragraph{3 listopada} w nocy utrzymywała się inwersja na 1800 m, lecz zmieniła swój kształt do popołudnia, co koresponduje z obniżeniem się podstawy chmur. Poza tym w nocy do 150 metrów atmosfera jest stabilna, ale nad ranem skok zanieczyszczeń w godzinach szczytu był niższy.
+\paragraph{4 listopada}, środa, w nocy widać słabe przygruntowe warstwy inwersyjne i wyraźną na 1900 m, powyżej której powietrze jest generalnie suche. W ciągu dnia podstawa chmur poszybowała  z ok. 150 na 1200 metrów, a przez chwilę zachmurzenie było tylko częściowe, co widać w postaci wyraźnego gradientu temperatury przy samym gruncie.  Sondaż w południe UTC złapał inwersję wzniesioną na 900 m, powyżej niej powietrze było suche w porównaniu do  warstwy poniżej.
+
+Pod wieczór PM--y zacząły się akumulować, zaś NOx wzrosły ponad wcześniejsze wskazania, co tłumaczy sondaż z dnia następnego.
+\paragraph{5 listopada}, w czwartek, sondaż nocny ukazuje stabilną atmosferę do 150 metrów, co tłumaczy akumulację zanieczyszczeń w poprzedni wieczór. Warstwa, w której w nocy występowały chmury to przedział od 1000 do 1400 m, powyżej występiła znana z poprzednich dni silna wzniesiona warstwa inwersyjna i stabilna atmosfera. 
+
+Zmiana wilgotności (w nocy) na 1700 metrów  zwiastuje zmiany. Rzut oka na chmury ukazuje rozproszenie ich w nocy i wystąpienie mgły o poranku i wieczorem. Sondaż o 13:00 czasu lokalnego ukazuje wilgotną warstwę do ok. 300  metrów, po której powietrze staje się suche. Ciekawą jest bardzo sucha warstwa między 700 a 1300 m, zaś w chmurach rozpogodzenie się po porannej mgle i ponowne jej  nastąpienie popołudniu.
+\paragraph{6 listopada}, piątek, zaczął się mgłą, która rozpogadzała się do wieczora. Nocny sondaż potwierdza intuicję o silnej inwersji przygruntowej, wiąże się ona  z podwyższonymi poziomami zanieczyszczeń stałych. Nocna inwersja wzniesiona na 600 metrach dodatkowo stabilizowała atmosferę.
+
+Po 13:00 powietrze było wilgotne, przez pozostałości przygruntowej inwersji na 400 m, aż do wzniesionej warstwy inwersyjnej na 1000 m.  Powyżej było już suche.
+\paragraph{7 listopada}, sobota, dała pierwsze w miesiącu temperatury ujemne. W nocy silnie wzrosły poziomy zanieczyszczeń poza SO$_2$. Silna inwersja przygruntowa do <100 m pomagła w akumulacji, lecz nie na długo.
+
+Po południu powietrze było wilgotne do warstwy inwersyjnej na 300 metrach, powyżej powietrze było suche i atmosfera stabilna. 
+\paragraph{8 listopada}, w niedzielę, poniownie wystąpiła mgła o poranku. Dzień się rozpoczął podwyższonymi poziomami zanieczyszczeń, powiązanymi z bardzo wyraźną przygruntową warstwą inwersyjną na 100 metrach 
 
 % kady dzien inwersja przygruntowa/wzniesionej
 % wysokość warstw inwersyjnych
